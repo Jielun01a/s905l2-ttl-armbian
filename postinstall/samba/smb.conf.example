@@ -1,0 +1,29 @@
+[global]
+   workgroup = WORKGROUP
+   server string = Armbian NAS (S905L2-B)
+   netbios name = ARMBIAN
+   security = user
+   map to guest = Never
+   dns proxy = no
+   log file = /var/log/samba/log.%m
+   max log size = 1000
+   logging = file
+   server role = standalone server
+   obey pam restrictions = yes
+   unix password sync = no
+   pam password change = yes
+   load printers = no
+   printing = bsd
+   printcap name = /dev/null
+   disable spoolss = yes
+   usershare allow guests = no
+
+[nas]
+   comment = Armbian NAS shared folder
+   path = /srv/nas
+   browseable = yes
+   read only = no
+   guest ok = no
+   valid users = root
+   create mask = 0664
+   directory mask = 0775

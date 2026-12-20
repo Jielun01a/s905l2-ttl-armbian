@@ -1,0 +1,17 @@
+# U-Boot env 区新增/修改的变量（eMMC 偏移 0x27400000 = 628 MiB，共 64 KiB）
+# 格式：4 字节小端 CRC32（覆盖后面全部 0xFFFC 字节）+ NUL 分隔的 key=value + 双 NUL 结尾 + 零填充
+# 实际写入见 scripts/env_craft.py；写后用 scripts/env_check.py 回读校验
+
+old_bootcmd = run storeboot
+bootcmd = setenv bootargs ${ba}; run s_boot
+ba = root=UUID=2b814415-879a-437f-a685-b7e2865e6ebf rootflags=data=writeback rw rootwait rootfstype=ext4 console=ttyAML0,115200n8 console=tty0 no_console_suspend consoleblank=0 fsck.fix=yes fsck.repair=yes net.ifnames=0 max_loop=128 cgroup_enable=cpuset cgroup_memory=1 cgroup_enable=memory swapaccount=1 video=HDMI-A-1:1920x1080@60e plymouth.enable=0
+s_boot = if fatload mmc 1:1 0x11000000 zImage; then fatload mmc 1:1 0x15000000 uInitrd; fatload mmc 1:1 0x01000000 dtb/amlogic/meson-gxl-s905l2-x7-5g.dtb; booti 0x11000000 0x15000000 0x01000000; else run old_bootcmd; fi
+bootdelay = 0
+fdt_high = 0xffffffffffffffff
+initrd_high = 0xffffffffffffffff
+
+# 说明：
+# - root=UUID=... 换成自己镜像 /dev/mmcblk2p2 的 ext4 UUID（装好后在系统里 blkid 看，或用原镜像默认值）
+# - 原厂 preboot 会 `run storeargs` 重设 bootargs，所以 bootcmd 里必须先 `setenv bootargs ${ba}` 覆盖
+# - 原 bootcmd (`run storeboot`) 保存在 old_bootcmd，FAT 引导失败时回退原厂内核
+# - bootdelay=0：不等待，直接引导

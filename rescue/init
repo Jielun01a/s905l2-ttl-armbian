@@ -1,0 +1,42 @@
+#!/bin/busybox sh
+/bin/busybox --install -s /bin
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev 2>/dev/null
+mkdir -p /dev/pts /tmp /mnt
+echo
+echo "=========================================================="
+echo "   GXLX S905L2-B RESCUE INITRAMFS v2 (Armbian 6.18.68 kernel)"
+echo "=========================================================="
+uname -a
+echo "cmdline: $(cat /proc/cmdline)"
+echo "--- block devices:"
+for s in /sys/block/*; do n=${s##*/}; [ -r $s/size ] && echo "  /dev/$n  $(cat $s/size) sectors ($(( $(cat $s/size) / 2048 )) MiB)"; done
+echo "--- loading GXL internal-PHY mdio-mux driver (module)"
+insmod /mdio-mux-meson-gxl.ko
+echo "insmod rc=$?"
+lsmod 2>/dev/null | grep -i mdio
+echo "--- net interfaces: $(ls /sys/class/net 2>/dev/null | tr '\n' ' ')"
+ip link set lo up 2>/dev/null
+for d in $(ls /sys/class/net 2>/dev/null); do
+  [ "$d" = lo ] && continue
+  ip link set dev "$d" up
+  echo "  ip link set $d up rc=$?"
+done
+sleep 3
+if [ -d /sys/class/net/eth0 ]; then
+  echo "eth0 carrier=$(cat /sys/class/net/eth0/carrier 2>/dev/null) oper=$(cat /sys/class/net/eth0/operstate 2>/dev/null) mac=$(cat /sys/class/net/eth0/address 2>/dev/null)"
+  ip addr add 192.168.1.250/24 dev eth0 2>/dev/null
+  ip route add default via 192.168.1.1 2>/dev/null
+else
+  echo "WARNING: eth0 NOT PRESENT"
+fi
+ip -o -4 addr show 2>/dev/null | sed 's/^/  addr: /'
+ip -o -4 route show 2>/dev/null | sed 's/^/  route: /'
+echo "--- dmesg (gxl|mdio|stmmac|dwmac|eth|phy|mmc|mmci):"
+dmesg 2>/dev/null | grep -iE 'gxl|mdio|stmmac|dwmac|eth|phy|mmc|mmci' | tail -30 | sed 's/^/  /'
+echo "----------------------------------------------------------"
+echo "  Run:  sh /flash.sh        -> download & write Armbian to eMMC"
+echo "----------------------------------------------------------"
+exec sh
