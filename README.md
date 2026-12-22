@@ -286,7 +286,7 @@ gxl_p211_v1# booti 0x11000000 0x15000000 0x01000000
 |---|---|
 | `bootcmd` | `setenv bootargs ${ba}; run s_boot` |
 | `old_bootcmd` | 原值 `run storeboot`（原厂内核引导，作回退） |
-| `ba` | 完整 bootargs（`root=UUID=<ext4-uuid> rootflags=data=writeback rw rootwait rootfstype=ext4 console=ttyAML0,115200n8 console=tty0 no_console_suspend consoleblank=0 fsck.fix=yes fsck.repair=yes net.ifnames=0 max_loop=128 cgroup_enable=cpuset cgroup_memory=1 cgroup_enable=memory swapaccount=1 video=HDMI-A-1:1920x1080@60e plymouth.enable=0`） |
+| `ba` | 完整 bootargs（`root=UUID=<ext4-uuid> rootflags=data=writeback rw rootwait rootfstype=ext4 console=ttyAML0,115200n8 console=tty0 no_console_suspend consoleblank=0 fsck.fix=yes fsck.repair=yes net.ifnames=0 max_loop=128 cgroup_enable=cpuset cgroup_memory=1 cgroup_enable=memory swapaccount=1 plymouth.enable=0 nomodeset`） |
 | `s_boot` | `if fatload mmc 1:1 0x11000000 zImage; then fatload mmc 1:1 0x15000000 uInitrd; fatload mmc 1:1 0x01000000 dtb/amlogic/meson-gxl-s905l2-x7-5g.dtb; booti 0x11000000 0x15000000 0x01000000; else run old_bootcmd; fi` |
 | `bootdelay` | `0` |
 | `fdt_high` / `initrd_high` | `0xffffffffffffffff` |
@@ -296,15 +296,32 @@ gxl_p211_v1# booti 0x11000000 0x15000000 0x01000000
 > 完整示例见 `config/uboot-env.txt`、`config/bootargs.txt`。
 
 写入流程（`env_craft.py write`）：
+
 1. 本地生成 `env_new.bin`（65536 B，含正确 CRC），gzip+base64 经 SSH 传到盒子 `/tmp/env_new.bin`，md5 校验；
-2. `dd if=/tmp/env_new.bin of=/dev/mmcblk2 bs=512 seek=1286144 count=128 conv=notrunc,fsync`
-   （1286144 = 628×1024×1024/512），`sync`；
-3. 回读同范围算 md5 比对；`env_check.py` 再解析回读的 CRC 和键值，确认 `bootcmd/old_bootcmd/ba/s_boot` 均在。
-
-> 说明：628MiB 这个位置在 ext4 根分区内部，写入会覆盖根分区的 64KB 数据（本例落在一个无关的 qcom 固件文件上，**无影响**；
-> 但重跑 `fsck` 可能会报 inode 问题，可以忽略）。
-
+2. 上传并运行 `scripts/protect_uboot_env.py apply /tmp/env_new.bin`：
+   - 628MiB 位于 ext4 根分区 `/dev/mmcblk2p2` 内部。该分区从 eMMC 扇区 1056768（516MiB）开始，
+     换算到 4KiB block 后，628MiB 正好对应 **28672–28687 共 16 块（64KiB）**；
+   - 这些块在镜像刚刷好时是**空闲块**。如果只把 env 裸写到 628MiB，之后系统运行/ext4 分配空闲块时，
+     可能把这些块分配给普通文件并覆盖 env → U-Boot CRC 校验失败 → 回退到原厂默认 env
+     （`bootcmd=run storeboot`）→ 电源灯亮但不再自动进 Armbian，TTL 停在 `gxl_p211_v1#`；
+   - 所以保护脚本会：先把 ext4 中目标块之前的空闲块临时标记已用 → 用 `debugfs` 创建固定文件
+     `/uboot-env-reserved.bin` 让它精确占用 28672–28687 → 恢复临时标记 → 给文件设置 `immutable`
+     标志（首次离线预留直接写入 inode flag；后续原地更新用 `chattr -i` / `chattr +i`）→
+     把 env 写入这 16 块，并回读校验原始 628MiB 区和文件 md5；
+   - 首次预留需要根分区只读：脚本会自动卸载 `/boot`、停止常见写日志服务并 `mount -o remount,ro /`；
+     完成后根分区保持只读，**必须整机断电重启一次**，重启后 `/boot` 和根分区会自动恢复读写；
+   - 之后再次运行 `protect_uboot_env.py apply` 时（保护文件已存在），会直接在原文件上原地更新 env，
+     不需要再改只读，也不需要手动 `dd` 裸写 `/dev/mmcblk2`；
+3. 回读校验：`env_check.py` 解析 CRC 和键值，确认 `bootcmd/old_bootcmd/ba/s_boot` 均在；
+   重启后运行 `python3 protect_uboot_env.py check`，应显示 `PROTECTION_OK`；
 4. 之后**整机断电重启**验证：不接串口/不按键，盒子自动从 eMMC 进 Armbian（已多次验证）。
+
+> ⚠️ 不要再按旧做法只执行 `dd if=env_new.bin of=/dev/mmcblk2 seek=1286144 ...` 就结束：那只是把 env 放进
+> ext4 的空闲块里，等于把坑留给未来的自己。任何重装/重写 env 操作后都必须确认
+> `/uboot-env-reserved.bin` 仍占用 28672–28687 且带 `immutable`（`lsattr /uboot-env-reserved.bin` 有 `i`）。
+> 如果盒子已经出现“不自动启动、TTL 回到 `gxl_p211_v1#`、`printenv bootcmd=run storeboot`、但 FAT 里的
+> `zImage/uInitrd/dtb` 都在”，就是踩了这个坑：按第 4 节重新进救援系统（或用 TTL `/boot` 文件引导），
+> 再生成 env 并运行 `protect_uboot_env.py` 固定占块。
 
 ---
 
@@ -335,6 +352,8 @@ gxl_p211_v1# booti 0x11000000 0x15000000 0x01000000
 | 救援系统里没有 eth0 | 缺 `mdio-mux-meson-gxl.ko`（GXL 内部 PHY mux 驱动），打进 initramfs 并 `insmod` |
 | 写完 eMMC 后卡住/重复烧 | 救援 initramfs 的 pid 1 是 sh，busybox `reboot` 无效，用 `reboot -f`；flash.sh 复用 `/tmp` 备份所以重跑也无损 |
 | 改完 env 重启没生效 / bootargs 被改回 | 原厂 `preboot` 会 `run storeargs` 覆盖 bootargs，bootcmd 里先 `setenv bootargs ${ba}` |
+| 运行一段时间或断电后不自动进 Armbian，电源灯亮，TTL 停在 `gxl_p211_v1#`，`printenv bootcmd` 变成 `run storeboot` | **628MiB 的 U-Boot env 区落在 ext4 根分区内部（4KiB block 28672–28687），这些块最初是空闲块**；系统写盘/ext4 分配空闲块时覆盖了 env，CRC 失效后 U-Boot 回退原厂默认 env。解决：按第 6.2 节用 `scripts/protect_uboot_env.py` 让 `/uboot-env-reserved.bin` 永久占住这 16 块并设置 `immutable`，再重写 env |
+| 手动 `booti` 卡在 `meson-drm ... Queued 2 outputs on vpu` | bootargs 带了 `video=HDMI-A-1:1920x1080@60e`；S905L2-B 的 HDMI 驱动绑不上，去掉该参数并保留 `nomodeset`（`config/uboot-env.txt` 已更新） |
 | 断电重启后电视无 HDMI 画面 | **S905L2-B 的主线 HDMI 驱动不支持**：DT 里 compatible 用 `amlogic,meson-g12a-dw-hdmi` 时 `meson-dw-hdmi` 报 `Unsupported HDMI controller (0df0:ad:ba)`；改成 `amlogic,meson-gxl-dw-hdmi` 后报 `Unsupported HDMI controller (0d0d:0d:0d)`（与 S905L3 阉割版 HDMI 相同）。两条路都绑不上 `meson-drm`，`/sys/class/drm` 只有 renderD128。dtb 已还原原状。这台机器只能无头使用（SSH/Cockpit） |
 | 每次开机 IP 都变 | 无出厂 MAC 随机生成，用 NetworkManager `cloned-mac-address` 固定 |
 | Cockpit 用 root 登录报“用户名或密码错误” | Debian 默认把 root 写进 `/etc/cockpit/disallowed-users`，删掉该行 |
@@ -363,7 +382,8 @@ s905l2-ttl-armbian/
 │   ├── wait_and_reboot.py     # 兜底：等排队的 flash.sh 跑完后发 reboot -f 并抓启动日志
 │   ├── repack_initrd.py       # 把 busybox/init/flash.sh/mdio-mux ko 打进 uInitrd → uInitrd.custom
 │   ├── env_tool.py            # 经 SSH dump eMMC 628MiB 处 64KB env、分析 CRC/键值
-│   ├── env_craft.py           # 生成新 env（bootcmd/ba/s_boot/old_bootcmd）→ 上传 → dd 写入 → 回读 md5
+│   ├── env_craft.py           # 生成新 env（bootcmd/ba/s_boot/old_bootcmd）→ 上传 → 调用 protect_uboot_env.py
+│   ├── protect_uboot_env.py   # 在 ext4 中用 immutable 文件固定占用 28672–28687 块，安全写入 env 并校验
 │   ├── env_check.py           # 回读校验 env CRC 与键值
 │   └── ssh_run.py             # 经 SSH 在盒子上跑单条命令（paramiko）
 └── postinstall/               # 刷好 Armbian 之后的可选扩展（轻 NAS 四件套）
@@ -397,9 +417,13 @@ $env:BOX_IP="<盒子IP>"
 $env:BOX_PW="<你的root密码>"
 $env:BOX_USER="root"                      # 可选，默认 root
 py scripts\env_tool.py fetch              # 备份并分析原 env
-py scripts\env_craft.py write             # 生成 + 写入新的自动引导 env
-py scripts\env_check.py                   # 回读校验
-# 5) 整机断电重启 → 自动进入 Armbian
+py scripts\env_craft.py write             # 生成 env + 固定占块 + 写入（完成后根分区只读）
+py scripts\env_check.py                   # 回读校验 env CRC 与键值
+# 5) 整机断电重启 → 自动进入 Armbian（首次占块后必须断电重启让新 env 生效）
+# 6) 重启后验证保护文件并确认自动启动：
+#    scp scripts\protect_uboot_env.py root@<盒子IP>:/tmp/
+py scripts\ssh_run.py "python3 /tmp/protect_uboot_env.py check"
+#    应看到 PROTECTION_OK、guard_blocks=28672..28687、immutable=YES
 ```
 
 依赖：Python 3 + `pyserial` + `paramiko`（Windows/Linux/macOS 均可）。
