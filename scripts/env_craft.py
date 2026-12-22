@@ -6,7 +6,7 @@ bootcmd kept as old_bootcmd fallback.
 
 `write` uploads the env and runs scripts/protect_uboot_env.py on the box. That tool pins
 the 16 ext4 blocks containing the 628MiB env area with /uboot-env-reserved.bin and
-d`chattr +i` before writing the raw env, so ext4 cannot allocate those blocks later and
+`chattr +i` before writing the raw env, so ext4 cannot allocate those blocks later and
 overwrite the U-Boot env. On first use the box's root partition is left read-only and
 must be power-cycled normally afterwards.
 
