@@ -2,10 +2,16 @@
 # -*- coding: utf-8 -*-
 """Craft a modified Amlogic U-Boot env (64KiB @ 628MiB) in RAM: bootcmd auto-loads
 zImage/uInitrd/dtb from eMMC FAT (mmc 1:1) and runs booti; bootargs embedded; original
-bootcmd kept as old_bootcmd fallback.  Then upload & dd it to /dev/mmcblk2 and verify.
+bootcmd kept as old_bootcmd fallback.
+
+`write` uploads the env and runs scripts/protect_uboot_env.py on the box. That tool pins
+the 16 ext4 blocks containing the 628MiB env area with /uboot-env-reserved.bin and
+d`chattr +i` before writing the raw env, so ext4 cannot allocate those blocks later and
+overwrite the U-Boot env. On first use the box's root partition is left read-only and
+must be power-cycled normally afterwards.
 
 usage: env_craft.py craft   (local only, writes env_new.bin)
-       env_craft.py write   (craft + upload + dd + readback verify)
+       env_craft.py write   (craft + upload + protect_uboot_env.py apply + verify)
 """
 import sys, os, zlib, base64, gzip, struct, hashlib, time, paramiko
 
@@ -19,7 +25,7 @@ OFFSET_MB = 628
 BOOTARGS = ("root=UUID=2b814415-879a-437f-a685-b7e2865e6ebf rootflags=data=writeback rw rootwait "
             "rootfstype=ext4 console=ttyAML0,115200n8 console=tty0 no_console_suspend consoleblank=0 "
             "fsck.fix=yes fsck.repair=yes net.ifnames=0 max_loop=128 cgroup_enable=cpuset "
-            "cgroup_memory=1 cgroup_enable=memory swapaccount=1 video=HDMI-A-1:1920x1080@60e plymouth.enable=0")
+            "cgroup_memory=1 cgroup_enable=memory swapaccount=1 plymouth.enable=0 nomodeset")
 S_BOOT = ("if fatload mmc 1:1 0x11000000 zImage; then fatload mmc 1:1 0x15000000 uInitrd; "
           "fatload mmc 1:1 0x01000000 dtb/amlogic/meson-gxl-s905l2-x7-5g.dtb; "
           "booti 0x11000000 0x15000000 0x01000000; else run old_bootcmd; fi")
@@ -106,11 +112,23 @@ def write(blob):
     print("remote size:", out)
     if out != str(len(blob)):
         print("SIZE MISMATCH"); return
-    # write to eMMC env area
-    wcmd = ("dd if=/tmp/env_new.bin of=/dev/mmcblk2 bs=512 seek=%d count=128 conv=notrunc,fsync 2>&1; sync; "
-            "dd if=/dev/mmcblk2 bs=512 skip=%d count=128 2>/dev/null | md5sum" % (
-                OFFSET_MB * 2048, OFFSET_MB * 2048))
-    print(run(cli, wcmd, 60).decode("latin1"))
+    # Upload the guard-aware writer and let it pin the ext4 blocks before writing env.
+    guard_script = os.path.join(HERE, "protect_uboot_env.py")
+    if not os.path.exists(guard_script):
+        print("MISSING", guard_script)
+        cli.close()
+        return
+    sftp = cli.open_sftp()
+    sftp.put(guard_script, "/tmp/protect_uboot_env.py")
+    sftp.close()
+    out = run(cli, "python3 /tmp/protect_uboot_env.py apply /tmp/env_new.bin", 180).decode("latin1")
+    print(out)
+    if "RESERVE_OK" not in out and "ENV_UPDATE_OK" not in out:
+        print("PROTECT/WRITE FAILED — inspect output above before rebooting")
+    elif "ROOT_LEFT_READONLY_NEED_POWER_CYCLE" in out:
+        print("Root is read-only; power-cycle the box normally to finish.")
+    else:
+        print("Env updated; new bootargs take effect on the next boot/power-cycle.")
     cli.close()
 
 
