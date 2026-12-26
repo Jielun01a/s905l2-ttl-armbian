@@ -84,7 +84,7 @@ Cockpit 后台，以及一个手机友好的自建控制台。整个过程不拆
 |---|---|
 | TTL 串口线 | 3.3V 电平 USB-TTL（本项目用的是 STLink 的 VCP，Windows 识别为 COM7） |
 | 接线 | **交叉接**：GND↔GND、盒子 TX↔适配器 RX、盒子 RX↔适配器 TX。本项目飞线颜色：黄=GND、蓝=盒子 TX、绿=盒子 RX |
-| 焊点 | 板子上的 TTL 焊盘（靠近 USB 口一侧，3 个孔）。**焊完一定用万用表/通断档确认 GND 真的通到板子地**——本项目第一次失败就是 GND 虚焊 |
+| 焊点 | 板子上的 TTL 焊盘（靠近 USB 口一侧，3 个孔）。**焊完一定用万用表/通断档確認 GND 真的通到板子地**——本项目第一次失败就是 GND 虚焊 |
 | 串口参数 | 115200 8N1，无流控（pyserial 里 `dtr=False, rts=False`） |
 | 网线 | 救援 initramfs 阶段要用有线网从 PC 下载镜像（百兆即可，实测 ~11MB/s） |
 | 注意 | 串口同一时间只能被一个进程占用；传输前关掉一切串口终端工具 |
@@ -234,7 +234,7 @@ sh /flash.sh
    - `head.bin`：eMMC 前 1 MB（`dd bs=512 count=2048`）——原厂 bootloader 头部；
    - `mpt.bin`：偏移 36 MB 处 1 MB（`dd bs=1M skip=36 count=1`）——Amlogic 分区表 MPT；
 3. **流式写入**：`wget -O - "$URL" | dd of=/dev/mmcblk2 bs=1M conv=fsync`
-   （边下边写，不占内存；百兆网实测 ~11 MB/s，3.69 GB 约 7 分钟）；
+   （边下边写，不占内存；百兆网实测 ~11 MB/s，3.69 GB 匙 7 分钟）；
 4. **回读校验**：`dd if=$DEV bs=512 count=$IMG_BLOCKS | md5sum` 与镜像 md5 比对，
    不一致直接停机、**不还原 bootloader**（保证还能重来）；
 5. **还原 head 和 MPT**：
@@ -333,6 +333,7 @@ gxl_p211_v1# booti 0x11000000 0x15000000 0x01000000
 | 固定有线 MAC（原厂没有 MAC，每次开机随机 → DHCP 换 IP） | `nmcli con mod "Wired connection 1" 802-3-ethernet.cloned-mac-address <MAC>`，再 `nmcli con up ...` |
 | 无线 Wi-Fi | 板载 MT76x8（`wlan0`）：`nmcli dev wifi connect "<SSID>" password "<pass>" ifname wlan0`；NM 默认有线 priority -999、Wi-Fi 0，即 Wi-Fi 优先、有线兜底 |
 | 板载 MT7668 开机初始化（Wi-Fi + 蓝牙） | 不要依赖内核开机早期自动 probe：用 `mt7668-init.service` 延迟初始化，先通过 `d0070000.mmc` 的 unbind/bind 做一次 pwrseq 复位，再按“先蓝牙、后 Wi-Fi”加载驱动，并把监管域设为 `CN`；完整根因、配置和验收方法见 [docs/M302A-WiFi蓝牙开机修复踩坑记录.md](docs/M302A-WiFi蓝牙开机修复踩坑记录.md) |
+| 手机连盒子蓝牙（临时可配对） | 盒子蓝牙默认 `Discoverable: no / Pairable: no`（BlueZ 无桌面默认，长期开机更安全，所以手机搜不到它）。要连新设备时在手机控制台 `http://<盒子IP>/` 的蓝牙卡片点「开启临时配对」：后台用常驻 `bluetoothctl` 注册 `NoInputNoOutput` agent 自动接受配对，并打开 `discoverable/pairable` 120 秒，页面倒计时，到点或点「提前关闭」自动恢复不可发现；重启后同样默认关闭。实现见 `postinstall/portal/` |
 | Web 管理面板 | `apt install cockpit cockpit-system cockpit-storaged`；Debian 版默认禁 root：把 `/etc/cockpit/disallowed-users` 里的 `root` 注释掉；访问 `https://<IP>:9090` |
 | Debian apt 源慢 | `/etc/apt/sources.list.d/debian.sources` 中 `deb.debian.org` → 国内镜像（如 `mirrors.nju.edu.cn`） |
 | SSH 单命令执行 | `scripts/ssh_run.py "<cmd>"`（paramiko；地址/密码用环境变量 `BOX_IP`、`BOX_PW` 指定，默认是占位值 `192.168.1.100` / `your-password`） |
@@ -356,7 +357,7 @@ gxl_p211_v1# booti 0x11000000 0x15000000 0x01000000
 | 改完 env 重启没生效 / bootargs 被改回 | 原厂 `preboot` 会 `run storeargs` 覆盖 bootargs，bootcmd 里先 `setenv bootargs ${ba}` |
 | 运行一段时间或断电后不自动进 Armbian，电源灯亮，TTL 停在 `gxl_p211_v1#`，`printenv bootcmd` 变成 `run storeboot` | **628MiB 的 U-Boot env 区落在 ext4 根分区内部（4KiB block 28672–28687），这些块最初是空闲块**；系统写盘/ext4 分配空闲块时覆盖了 env，CRC 失效后 U-Boot 回退原厂默认 env。解决：按第 6.2 节用 `scripts/protect_uboot_env.py` 让 `/uboot-env-reserved.bin` 永久占住这 16 块并设置 `immutable`，再重写 env |
 | 手动 `booti` 卡在 `meson-drm ... Queued 2 outputs on vpu` | bootargs 带了 `video=HDMI-A-1:1920x1080@60e`；S905L2-B 的 HDMI 驱动绑不上，去掉该参数并保留 `nomodeset`（`config/uboot-env.txt` 已更新） |
-| 断电重启后电视无 HDMI 画面 | **S905L2-B 的主线 HDMI 驱动不支持**：DT 里 compatible 用 `amlogic,meson-g12a-dw-hdmi` 时 `meson-dw-hdmi` 报 `Unsupported HDMI controller (0df0:ad:ba)`；改成 `amlogic,meson-gxl-dw-hdmi` 后报 `Unsupported HDMI controller (0d0d:0d:0d)`（与 S905L3 阉割版 HDMI 相同）。两条路都绑不上 `meson-drm`，`/sys/class/drm` 只有 renderD128。dtb 已还原原状。这台机器只能无头使用（SSH/Cockpit） |
+| 断电重启后电视无 HDMI 画面 | **S905L2-B 的主线 HDMI 驱动不支持**：DT 里 compatible 用 `amlogic,meson-g12a-dw-hdmi` 时 `meson-dw-hdmi` 报 `Unsupported HDMI controller (0df0:ad:ba)`；改成 `amlogic,meson-gxl-dw-hdmi` 后报 `Unsupported HDMI controller (0d0d:0d:0d)`（与 S905L3 闯割版 HDMI 相同）。两条路都绑不上 `meson-drm`，`/sys/class/drm` 只有 renderD128。dtb 已还原原状。这台机器只能无头使用（SSH/Cockpit） |
 | 开机偶发 Wi-Fi 和蓝牙同时挂掉（`mt76x8: nicRxWaitResponse: RX ERROR`、`Invalid bt type 0x80`、`Opcode 0x0c03 failed: -110`） | 根因不是天线/固件/驱动缺失，而是 MT7668 开机早期 probe 时序不对 + 驱动重载不能给芯片真正掉电复位 + Wi-Fi/蓝牙加载顺序不对 + 默认 `country 00`（发射功率 0 dBm）。修复：延迟初始化、`d0070000.mmc` unbind/bind 触发 pwrseq 复位、先 BT 后 Wi-Fi、`iw reg set CN`；详见 [docs/M302A-WiFi蓝牙开机修复踩坑记录.md](docs/M302A-WiFi蓝牙开机修复踩坑记录.md) |
 | 每次开机 IP 都变 | 无出厂 MAC 随机生成，用 NetworkManager `cloned-mac-address` 固定 |
 | Cockpit 用 root 登录报“用户名或密码错误” | Debian 默认把 root 写进 `/etc/cockpit/disallowed-users`，删掉该行 |
@@ -399,7 +400,7 @@ s905l2-ttl-armbian/
     ├── openlist/
     │   ├── openlist.service   # systemd 服务单元（端口 5244）
     │   └── install_openlist.sh
-    └── portal/                # 手机友好的自建控制台（状态查看 + 服务启停 + 耗电估算）
+    └── portal/                # 手机友好的自建控制台（状态查看 + 服务启停 + 蓝牙开关/临时配对 + 耗电估算）
         ├── server.py          # Python 标准库 HTTP 服务（默认端口 80）
         ├── index.html         # 手机端页面
         ├── portal.service     # systemd 服务单元
