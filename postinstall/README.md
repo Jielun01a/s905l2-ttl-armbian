@@ -12,7 +12,7 @@
 |---|---|---|
 | Samba 文件共享 | 445 / 139 | 局域网共享 `/srv/nas`，Windows 访问 `\\<盒子IP>\nas` |
 | OpenList 下载机 | 5244 | 网盘/离线下载与文件管理，本地存储挂 `/srv/nas/downloads` |
-| 手机控制台 portal | 80 | 手机友好的状态页：温度/负载/内存/磁盘/IP、服务手动启停、按 4W 估算耗电 |
+| 手机控制台 portal | 80 | 手机友好的状态页：温度/负载/内存/磁盘/IP、服务手动启停、蓝牙开关与“临时可配对”、按 4W 估算耗电 |
 | 蒲公英 pgyvpn（可选） | —— | 异地组网后手机在外网也能访问盒子 |
 
 ## 一键部署顺序
@@ -31,7 +31,7 @@ sudo bash portal/install_portal.sh
 ```
 
 都装完后，手机浏览器打开 `http://<盒子IP>/` 就是手机控制台，页面上的按钮可以直接对
-`openlist / smbd / nmbd / pgyvpn / cockpit / ssh` 做启动、停止、重启。
+`openlist / smbd / nmbd / pgyvpn / cockpit / ssh` 做启动、停止、重启，蓝牙卡片还能开关蓝牙和临时开放配对。
 
 ---
 
@@ -76,12 +76,21 @@ sudo bash openlist/install_openlist.sh /tmp/openlist
 - 功能：
   - 状态卡片：运行时间、温度、负载、内存、磁盘、局域网/蒲公英 IP；
   - 服务列表：每个服务后面有“启动 / 停止 / 重启”按钮；
+  - 蓝牙卡片：一键开关蓝牙，卡片上直接显示当前蓝牙名称（默认 `armbian`）；
+  - 临时可配对：点一下让盒子在 2 分钟内可被手机搜索并**自动接受配对**（盒子上不用点确认），页面实时倒计时，到点或点“提前关闭”都会自动恢复“不可发现、不可配对”；
   - 耗电估算：按 `4W` 平均功耗 × 开机时长估算“约用了多少度电”（页面显示值，不是实测功率）。
+- 蓝牙临时配对的实现要点（`server.py`）：
+  - 保持一个常驻的 `bluetoothctl` 交互进程，先 `agent NoInputNoOutput` + `default-agent`，这样配对请求会被自动接受；
+  - 再 `discoverable on` / `pairable on` 打开窗口，默认 120 秒（`BT_PAIR_DEFAULT_SECONDS`，上限 900 秒）；
+  - 一个守护线程每秒检查到期时间，到点执行 `pairable off` / `discoverable off` 并退出交互进程；
+  - portal 启动时会先强制关闭一次，所以**重启后仍然是默认的不可发现、不可配对**。
+  - 为什么要这样做：BlueZ 在无桌面环境下默认就是“能连出去、但自己不广播”，长期开机一直可配对反而容易被附近设备误连；需要配新设备时临时开一下更安全。
 - API：
-  - `GET /api/status` 返回全部状态；
+  - `GET /api/status` 返回全部状态（含 `bt_name`、`bt_pair.{on,remain}`）；
   - `POST /api/action`，JSON 体 `{"service":"openlist","action":"stop"}`，`action` 支持 `start/stop/restart`；
+  - `POST /api/bt-pair`，JSON 体 `{"action":"open","seconds":120}` 开窗口（`seconds` 会被夹到 30~900），`{"action":"close"}` 立即关闭；
   - 允许操作的服务在 `server.py` 的 `SERVICES` 里配置。
-- 安全提醒：**控制台没有登录鉴权**，只适合局域网或蒲公英内网使用，不要直接把 80 端口映射到公网；页面也不会显示 SSH/Samba 密码。
+- 安全提醒：**控制台没有登录鉴权**，只适合局域网或蒲公英内网使用，不要直接把 80 端口映射到公网；页面也不会显示 SSH/Samba 密码；临时配对窗口开着时附近设备都能尝试配对，配完记得提前关闭。
 
 ## 4. 蒲公英 pgyvpn（可选，外网访问）
 

@@ -392,5 +392,6 @@ iw dev wlan0 info | grep -i txp
 - 无线：`wlan0` = `<盒子IP>`，靠 MT7668 单线跑全屋，`eth0` 网线已拔
 - 有线（备用）：插回则 `<有线备用IP>`，MAC 已用 `802-3-ethernet.cloned-mac-address=<固定有线MAC>` 固定（出厂无 MAC，原来每次开机随机导致 IP 乱跳）
 - 蓝牙：`<蓝牙MAC>`，`UP RUNNING`，`errors 0`
+- 蓝牙可见性：默认 `Discoverable: no`、`Pairable: no`（BlueZ 无桌面环境的默认行为，长期开机更安全，所以手机蓝牙里搜不到盒子）。要连新设备时在手机控制台点「开启临时配对」：后台常驻一个 `bluetoothctl` 注册 `NoInputNoOutput` agent，打开 `discoverable/pairable` 120 秒，到点或提前关闭都会恢复不可发现，重启后也仍是默认关闭；实现见 `postinstall/portal/`
 - `systemctl --failed`：空
 - 靠近网口的那个 USB-A 口（J902）经用户重焊后仍不通，已判定座子簧片损坏，**用户决定彻底放弃该口**；`usbmon.service` 已 `disable --now`，日志保留在 `/var/log/usbmon.log`
