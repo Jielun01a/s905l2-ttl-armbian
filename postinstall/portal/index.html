@@ -3,344 +3,1380 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d1424">
-<title>盒子控制台</title>
+<meta name="theme-color" content="#2f6bff">
+<title>家里的小盒子</title>
 <style>
   :root {
-    --bg:#f3f6fb; --ink:#152033; --muted:#718096; --line:#e5ebf4;
-    --card:#ffffff; --blue:#2f6bff; --green:#12b76a; --orange:#f79009; --red:#e5484d;
-    --radius:20px;
+    --ink: #17233b;
+    --muted: #687a96;
+    --line: #e3eaf5;
+    --card: #ffffff;
+    --blue: #2f6bff;
+    --green: #0f9f6e;
+    --amber: #b86a00;
+    --red: #d43c40;
+    --radius: 20px;
+    --shadow: 0 8px 22px rgba(21, 32, 51, 0.05);
   }
-  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  html,body { margin:0; padding:0; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
   body {
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-    color:var(--ink); min-height:100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
+    color: var(--ink);
     background:
-      radial-gradient(500px 280px at 8% -6%, #dbe8ff 0%, transparent 65%),
-      radial-gradient(420px 260px at 105% 2%, #d9f8ec 0%, transparent 62%),
-      var(--bg);
+      radial-gradient(520px 300px at 6% -8%, #dce9ff 0%, transparent 64%),
+      radial-gradient(440px 280px at 108% 2%, #d9f7ec 0%, transparent 60%),
+      #f1f5fc;
+    min-height: 100vh;
+    -webkit-text-size-adjust: 100%;
   }
-  .app { max-width:600px; margin:0 auto; padding:calc(18px + env(safe-area-inset-top)) 16px calc(34px + env(safe-area-inset-bottom)); }
-
-  /* header */
-  .top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:6px 2px 14px; }
-  .eyebrow { font-size:11px; font-weight:800; letter-spacing:1.8px; color:#6b7c96; margin-bottom:7px; }
-  h1 { font-size:27px; line-height:1.15; margin:0 0 5px; letter-spacing:.2px; }
-  .sub { margin:0; font-size:12.5px; color:var(--muted); line-height:1.5; }
-  .sub b { color:#33445e; font-weight:600; }
-  .icon-btn {
-    flex:0 0 42px; width:42px; height:42px; border-radius:14px; border:1px solid var(--line);
-    background:#fff; color:#3a4d69; font-size:19px; font-weight:600; cursor:pointer;
-    display:grid; place-items:center; box-shadow:0 6px 18px rgba(21,32,51,.05);
-    transition:transform .15s ease;
+  [hidden] { display: none !important; }
+  button, a { font-family: inherit; }
+  button { -webkit-appearance: none; appearance: none; }
+  .app {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: calc(14px + env(safe-area-inset-top)) 16px calc(36px + env(safe-area-inset-bottom));
   }
-  .icon-btn:active { transform:scale(.94); }
-  .icon-btn.spin { animation:spin .7s linear; }
-  @keyframes spin { to { transform:rotate(360deg); } }
 
-  .offline { display:none; background:#fff0f0; border:1px solid #ffd5d5; color:#b42318;
-    font-size:13px; font-weight:600; padding:10px 13px; border-radius:14px; margin:0 0 12px; }
-  .offline.show { display:block; }
-
-  /* stats */
-  .stats { display:grid; grid-template-columns:1fr 1fr; gap:11px; margin-bottom:13px; }
-  .stat { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:14px 14px 13px;
-    box-shadow:0 8px 22px rgba(21,32,51,.045); min-width:0; }
-  .stat-head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:9px; }
-  .stat-label { font-size:12.5px; font-weight:700; color:#62728a; }
-  .stat-val { font-size:21px; font-weight:800; letter-spacing:-.3px; }
-  .bar { height:7px; background:#edf2f8; border-radius:999px; overflow:hidden; margin:2px 0 8px; }
-  .bar i { display:block; height:100%; width:0%; border-radius:999px; background:var(--blue); transition:width .45s ease, background .3s; }
-  .stat-sub { font-size:11.5px; color:var(--muted); line-height:1.45; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-
-  /* primary action */
-  .primary-btn {
-    display:flex; align-items:center; gap:12px; text-decoration:none; color:#fff;
-    background:linear-gradient(135deg,#2f6bff 0%,#1f54db 100%);
-    border-radius:20px; padding:15px 16px; margin-bottom:13px;
-    box-shadow:0 12px 26px rgba(47,107,255,.25);
-    transition:transform .15s ease;
+  /* ===== 演示提示条 ===== */
+  .demo-bar {
+    background: #fff5dc;
+    border: 1px solid #ffe0a3;
+    border-radius: 16px;
+    padding: 9px 11px;
+    margin-bottom: 12px;
+    color: #7a5200;
+    font-size: 12px;
+    line-height: 1.5;
   }
-  .primary-btn:active { transform:scale(.985); }
-  .primary-ico { width:42px; height:42px; flex:0 0 42px; border-radius:13px; background:rgba(255,255,255,.18); display:grid; place-items:center; font-size:21px; }
-  .primary-txt { flex:1; min-width:0; }
-  .primary-txt b { display:block; font-size:16.5px; margin-bottom:3px; }
-  .primary-txt small { display:block; font-size:11.5px; opacity:.78; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .primary-go { font-size:13px; font-weight:700; white-space:nowrap; opacity:.95; }
+  .demo-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .demo-tag {
+    background: #ffb020;
+    color: #4a3000;
+    font-weight: 800;
+    font-size: 11px;
+    padding: 3px 7px;
+    border-radius: 999px;
+    flex: none;
+  }
+  .demo-text { flex: 1; min-width: 150px; }
+  .demo-switch { display: flex; gap: 6px; margin-top: 8px; }
+  .demo-switch button {
+    border: 1px solid #e8c98e;
+    background: #fffdf7;
+    color: #79551b;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    min-height: 32px;
+  }
+  .demo-switch button.on { background: #7a5200; border-color: #7a5200; color: #fff; }
 
-  /* panels */
-  .panel { background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
-    box-shadow:0 8px 22px rgba(21,32,51,.045); margin-bottom:13px; overflow:hidden; }
-  .panel-title { display:flex; justify-content:space-between; align-items:center; gap:8px;
-    padding:14px 16px 10px; font-size:14px; font-weight:800; }
-  .panel-title small { font-size:11px; font-weight:500; color:#95a3b8; }
-  .svc { display:flex; align-items:center; gap:10px; padding:12px 16px; border-top:1px solid #f0f4f9; }
-  .sdot { width:9px; height:9px; border-radius:50%; flex:0 0 9px; background:#c6d0de; }
-  .sdot.on { background:var(--green); box-shadow:0 0 0 4px rgba(18,183,106,.12); }
-  .sdot.off { background:#b9c3d2; }
-  .sbody { flex:1; min-width:0; }
-  .sname { font-size:14.5px; font-weight:700; line-height:1.3; }
-  .sdesc { font-size:11.5px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .sright { display:flex; align-items:center; gap:6px; flex:0 0 auto; }
-  .sstate { font-size:11.5px; font-weight:700; padding:4px 7px; border-radius:999px; }
-  .sstate.on { color:#087a4b; background:#e6f8f0; }
-  .sstate.off { color:#7b8798; background:#f0f3f8; }
-  .rbtn { border:1px solid #d9e4f7; background:#f7faff; color:#2858d4; font-size:12px; font-weight:700;
-    padding:6px 8px; border-radius:10px; cursor:pointer; white-space:nowrap; }
-  .rbtn:active { transform:scale(.95); }
-  .rbtn:disabled { opacity:.4; }
-  .rbtn.stop { border-color:#ffd9d9; background:#fff6f6; color:#cf3438; }
-  .rbtn.start { border-color:#c3eedd; background:#f0fbf6; color:#0a8a5b; }
+  /* ===== 顶部总览 ===== */
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(150deg, #1b56d6 0%, #3376ff 58%, #4f93ff 100%);
+    border-radius: 28px;
+    padding: 18px 16px 16px;
+    color: #fff;
+    box-shadow: 0 18px 36px rgba(38, 95, 220, 0.25);
+    margin-bottom: 16px;
+  }
+  .hero::after {
+    content: "";
+    position: absolute;
+    width: 180px;
+    height: 180px;
+    right: -70px;
+    top: -80px;
+    background: rgba(255, 255, 255, 0.11);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; position: relative; z-index: 1; }
+  .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .brand-ico {
+    width: 46px; height: 46px; flex: 0 0 46px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.2);
+    display: grid; place-items: center;
+    font-size: 24px;
+  }
+  .eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: 1.3px; opacity: 0.8; margin-bottom: 2px; }
+  .hero h1 { margin: 0; font-size: 23px; line-height: 1.2; letter-spacing: 0.2px; }
+  .hero-refresh {
+    flex: none; height: 40px; padding: 0 13px;
+    border: 0; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff; font-size: 13.5px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 5px;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .hero-refresh:active { transform: scale(0.95); background: rgba(255, 255, 255, 0.28); }
+  .refresh-ico { font-size: 18px; line-height: 1; display: inline-block; }
+  .hero-refresh.spin .refresh-ico { animation: spin 0.65s linear; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hero-sub { margin: 10px 2px 0; font-size: 13px; line-height: 1.5; opacity: 0.86; position: relative; z-index: 1; }
 
-  .info-row { display:flex; align-items:center; gap:10px; padding:12px 16px; border-top:1px solid #f0f4f9; flex-wrap:wrap; }
-  .info-row .lbl { font-size:13px; font-weight:700; color:#52627b; flex:0 0 76px; }
-  .info-row code { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px;
-    background:#f2f5fa; color:#27364f; padding:4px 8px; border-radius:7px; word-break:break-all; }
-  .info-row .meta { font-size:11.5px; color:var(--muted); }
-  .mini-btn { margin-left:auto; border:0; background:#eef4ff; color:#2456d8; font-size:12px; font-weight:700;
-    padding:6px 11px; border-radius:9px; cursor:pointer; }
+  .hero-status {
+    position: relative; z-index: 1;
+    margin-top: 14px;
+    background: #fff;
+    color: var(--ink);
+    border-radius: 20px;
+    padding: 13px 14px;
+    display: flex; align-items: center; gap: 12px;
+    box-shadow: 0 8px 20px rgba(10, 40, 100, 0.12);
+  }
+  .hs-icon {
+    width: 38px; height: 38px; flex: 0 0 38px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 19px; font-weight: 800;
+  }
+  .hero-status.ok .hs-icon { background: #e6f8ef; color: #08875a; }
+  .hero-status.warn .hs-icon { background: #fff1d8; color: #b86200; }
+  .hero-status.info .hs-icon { background: #eaf2ff; color: #2457cf; }
+  .hs-title { font-size: 15.5px; font-weight: 800; line-height: 1.3; }
+  .hs-desc { font-size: 12.5px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
 
-  .note { font-size:12px; color:#7a889d; line-height:1.75; padding:2px 4px 0; }
-  .note code { font-family:ui-monospace,Menlo,Consolas,monospace; background:#eaf0f9; padding:2px 5px; border-radius:5px; color:#41536d; }
-  .note a { color:#5878b8; text-decoration:none; }
+  /* ===== 通用区块 ===== */
+  .section { margin-top: 18px; }
+  .section-head {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    padding: 0 4px 9px;
+  }
+  .section-head h2 { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: 0.1px; }
+  .section-head span { font-size: 12px; color: #7c8da7; text-align: right; }
 
-  #toast { position:fixed; left:50%; bottom:calc(28px + env(safe-area-inset-bottom)); transform:translate(-50%, 16px);
-    max-width:86vw; background:rgba(20,30,48,.93); color:#fff; font-size:13.5px; font-weight:600;
-    padding:10px 16px; border-radius:999px; opacity:0; pointer-events:none; transition:all .22s ease; z-index:99; }
-  #toast.show { opacity:1; transform:translate(-50%, 0); }
+  /* ===== 常用功能 ===== */
+  .quick-card {
+    width: 100%;
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px;
+    margin-bottom: 10px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: var(--card);
+    color: inherit;
+    text-align: left;
+    text-decoration: none;
+    font-size: inherit;
+    box-shadow: var(--shadow);
+    min-height: 78px;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+  .quick-card:active { transform: scale(0.986); }
+  .quick-primary { border-color: #cfe0ff; background: linear-gradient(135deg, #ffffff 0%, #f1f6ff 100%); }
+  .quick-card.off { background: #fbfcfe; }
+  .quick-card:disabled { opacity: 0.55; cursor: wait; }
+  .quick-ico {
+    width: 44px; height: 44px; flex: 0 0 44px;
+    border-radius: 14px;
+    background: #eaf2ff;
+    display: grid; place-items: center;
+    font-size: 22px;
+  }
+  .quick-card.off .quick-ico { background: #eff3f9; }
+  .quick-text { flex: 1; min-width: 0; }
+  .quick-text strong { display: block; font-size: 15.5px; font-weight: 800; line-height: 1.3; }
+  .quick-text span { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+  .quick-text small {
+    display: block; font-size: 11.5px; color: #6f82a0;
+    margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .quick-go { flex: none; font-size: 13px; font-weight: 800; color: var(--blue); white-space: nowrap; }
+  .quick-card.off .quick-go { color: #5f7697; }
+
+  /* ===== 状态卡片 ===== */
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 13px 13px 12px;
+    min-width: 0;
+    box-shadow: 0 6px 16px rgba(21, 32, 51, 0.04);
+  }
+  .stat-label { font-size: 12.5px; font-weight: 700; color: #687a96; }
+  .stat-val { font-size: 21px; font-weight: 800; letter-spacing: -0.3px; line-height: 1.2; margin-top: 5px; }
+  .stat-val.small { font-size: 17px; }
+  .stat-sub { margin: 5px 0 0; font-size: 12px; line-height: 1.45; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar { height: 6px; margin-top: 9px; border-radius: 999px; background: #edf2f8; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 999px; background: var(--blue); transition: width 0.4s ease; }
+  .bar i.mid { background: #e08a00; }
+  .bar i.high { background: var(--red); }
+
+  .power-card {
+    margin-top: 10px;
+    background: linear-gradient(135deg, #fff9e8 0%, #fff2cf 100%);
+    border: 1px solid #ffe1a6;
+    border-radius: 20px;
+    padding: 14px 15px;
+    display: flex; align-items: flex-start; gap: 12px;
+  }
+  .power-ico {
+    width: 42px; height: 42px; flex: 0 0 42px;
+    border-radius: 14px; background: #ffe7b2;
+    display: grid; place-items: center; font-size: 21px;
+  }
+  .power-main { flex: 1; min-width: 0; }
+  .power-title { font-size: 14px; font-weight: 800; color: #6e4500; }
+  .power-hint { font-size: 12px; color: #8e6b33; margin-top: 2px; line-height: 1.4; }
+  .power-value { margin-top: 6px; font-size: 25px; font-weight: 800; color: #8a4b00; line-height: 1.15; }
+  .power-value em { font-style: normal; font-size: 13px; font-weight: 700; margin-left: 3px; }
+  .power-foot { margin-top: 5px; font-size: 12.5px; color: #86663a; line-height: 1.5; }
+
+  /* ===== 服务开关 ===== */
+  .service-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 14px;
+    margin-bottom: 10px;
+    box-shadow: 0 6px 16px rgba(21, 32, 51, 0.04);
+  }
+  .service-card.is-off { background: #fbfcfe; }
+  .svc-top { display: flex; align-items: flex-start; gap: 11px; }
+  .svc-ico {
+    width: 40px; height: 40px; flex: 0 0 40px;
+    border-radius: 13px; background: #f0f5fd;
+    display: grid; place-items: center; font-size: 20px;
+  }
+  .svc-text { flex: 1; min-width: 0; }
+  .svc-name { font-size: 15.5px; font-weight: 800; line-height: 1.3; }
+  .svc-name .alias { font-size: 11px; font-weight: 600; color: #8a9ab1; margin-left: 5px; }
+  .svc-desc { font-size: 12.5px; color: var(--muted); line-height: 1.45; margin-top: 3px; }
+  .state-badge {
+    flex: none; display: inline-flex; align-items: center; gap: 5px;
+    font-size: 11.5px; font-weight: 800; padding: 5px 8px; border-radius: 999px; white-space: nowrap;
+  }
+  .state-badge i { width: 6px; height: 6px; border-radius: 50%; display: block; }
+  .state-badge.on { color: #087a4b; background: #e6f8f0; }
+  .state-badge.on i { background: #0f9f6e; }
+  .state-badge.off { color: #6b7c95; background: #eef2f8; }
+  .state-badge.off i { background: #9aa8bd; }
+  .state-badge.failed { color: #b42318; background: #fff0f0; }
+  .state-badge.failed i { background: #d93c3f; }
+  .state-badge.busy { color: #2457cf; background: #eaf2ff; }
+  .state-badge.busy i { background: #2f6bff; animation: pulseDot 0.9s ease-in-out infinite; }
+  .state-badge.unknown { color: #6b7c95; background: #f1f4f9; }
+  .state-badge.unknown i { background: #8291a8; }
+  @keyframes pulseDot { 50% { opacity: 0.35; } }
+  .svc-note {
+    margin-top: 10px;
+    background: #fff5f5;
+    border: 1px solid #ffdada;
+    color: #a52a2d;
+    border-radius: 12px;
+    padding: 8px 10px;
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .svc-lock {
+    margin-top: 10px;
+    background: #fff7e8;
+    border: 1px solid #ffe1b0;
+    color: #8c5a00;
+    border-radius: 12px;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.45;
+  }
+  .svc-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 12px; }
+  .svc-actions button, .modal-actions button, .offline-btn, .mini-btn {
+    min-height: 44px;
+    border-radius: 12px;
+    padding: 0 16px;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: transform 0.12s ease, opacity 0.12s ease;
+  }
+  .svc-actions button:active, .modal-actions button:active, .offline-btn:active, .mini-btn:active { transform: scale(0.97); }
+  .svc-actions button:disabled, .modal-actions button:disabled, .offline-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-soft { background: #f4f7fc; border-color: #dfe7f3; color: #3b5375; }
+  .btn-stop { background: #fff; border-color: #ffd4d4; color: #c9363b; }
+  .btn-start { background: #0f9f6e; border-color: #0f9f6e; color: #fff; box-shadow: 0 5px 12px rgba(15, 159, 110, 0.2); }
+  .bt-pair { margin-top: 12px; border-radius: 14px; padding: 10px 12px; border: 1px dashed #cfdcee; background: #f7faff; }
+  .bt-pair.on { border-style: solid; border-color: #b6e6cf; background: #f1fbf6; }
+  .bt-pair-head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; color: #27405f; }
+  .bt-pair.on .bt-pair-head { color: #0b7a52; }
+  .bt-pair-head .dot { width: 8px; height: 8px; border-radius: 50%; background: #9fb0c6; flex: none; }
+  .bt-pair.on .bt-pair-head .dot { background: #0f9f6e; animation: pulseDot 1.1s ease-in-out infinite; }
+  .bt-pair-tip { margin: 6px 0 10px; font-size: 12px; line-height: 1.55; color: #687a96; }
+  .bt-pair-tip b { color: #27405f; }
+  .bt-pair-act { display: flex; gap: 8px; flex-wrap: wrap; }
+  .bt-pair-act button {
+    min-height: 40px; border-radius: 11px; padding: 0 14px; font-size: 13px; font-weight: 800;
+    cursor: pointer; border: 1px solid transparent; transition: transform 0.12s ease, opacity 0.12s ease;
+  }
+  .bt-pair-act button:active { transform: scale(0.97); }
+  .bt-pair-act button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .bt-pair-open { background: #0f9f6e; border-color: #0f9f6e; color: #fff; box-shadow: 0 5px 12px rgba(15, 159, 110, 0.18); }
+  .bt-pair-close { background: #fff; border-color: #e3eaf5; color: #3b5375; }
+
+  /* ===== 折叠区 ===== */
+  .fold {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    overflow: hidden;
+    margin-bottom: 10px;
+    box-shadow: 0 6px 16px rgba(21, 32, 51, 0.04);
+  }
+  .fold-head {
+    width: 100%; border: 0; background: transparent;
+    padding: 14px; display: flex; align-items: center; gap: 10px;
+    text-align: left; cursor: pointer; font-size: inherit; color: inherit;
+  }
+  .fold-title { flex: 1; min-width: 0; }
+  .fold-title b { display: block; font-size: 14.5px; font-weight: 800; color: #22334f; }
+  .fold-title small { display: block; font-size: 12px; color: #7f8fa8; margin-top: 2px; line-height: 1.4; }
+  .chev { flex: none; font-size: 19px; line-height: 1; color: #8ea0ba; transition: transform 0.2s ease; }
+  .fold.open .chev { transform: rotate(180deg); }
+  .fold-body { padding: 12px; border-top: 1px solid #eef3f9; }
+  .fold-body .service-card { box-shadow: none; margin-bottom: 8px; }
+  .fold-body .service-card:last-of-type { margin-bottom: 10px; }
+
+  .conn-box { background: #f8fafd; border-radius: 14px; padding: 2px 10px; }
+  .conn-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 0; border-bottom: 1px dashed #e7edf6;
+    font-size: 13px;
+  }
+  .conn-row:last-child { border-bottom: 0; }
+  .conn-row .lbl { width: 74px; flex: none; color: #7587a2; font-weight: 600; }
+  .conn-row code {
+    flex: 1; min-width: 0;
+    background: #eef3fa; color: #2b405f;
+    padding: 5px 7px; border-radius: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    overflow-wrap: anywhere;
+  }
+  .mini-btn {
+    flex: none; min-height: 32px; padding: 0 9px;
+    font-size: 11.5px; border-radius: 9px;
+    background: #eaf2ff; color: #2457cf; border: 0;
+  }
+  .link-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 100%; min-height: 42px; margin-top: 2px;
+    background: #f4f8ff; border: 1px solid #d9e6ff; border-radius: 12px;
+    color: #2457cf; font-size: 13px; font-weight: 800; text-decoration: none;
+  }
+  .link-btn:active { transform: scale(0.985); }
+
+  .help-list { margin: 0; padding: 0 0 0 18px; color: #526581; font-size: 13.5px; line-height: 1.75; }
+  .help-list li { margin-bottom: 7px; }
+  .help-list li:last-child { margin-bottom: 0; }
+  .help-list b { color: #2b3e5b; }
+
+  /* ===== 加载 / 离线 ===== */
+  .skeleton-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .skeleton { background: #fff; border: 1px solid var(--line); border-radius: 18px; height: 96px; position: relative; overflow: hidden; }
+  .skeleton::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(220, 231, 247, 0.65), transparent);
+    animation: shimmer 1.25s infinite;
+    transform: translateX(-100%);
+  }
+  @keyframes shimmer { to { transform: translateX(100%); } }
+
+  .offline-card {
+    background: #fff; border: 1px solid var(--line); border-radius: 24px;
+    padding: 28px 20px 22px; text-align: center; box-shadow: var(--shadow);
+  }
+  .offline-emoji {
+    width: 64px; height: 64px; margin: 0 auto 12px;
+    border-radius: 22px; background: #eef4ff;
+    display: grid; place-items: center; font-size: 31px;
+  }
+  .offline-card h2 { margin: 0 0 8px; font-size: 19px; }
+  .offline-card p { margin: 0 auto 18px; max-width: 320px; font-size: 13.5px; line-height: 1.75; color: var(--muted); }
+  .offline-btn { width: 100%; max-width: 280px; min-height: 48px; background: var(--blue); color: #fff; border: 0; font-size: 15px; box-shadow: 0 8px 16px rgba(47, 107, 255, 0.22); }
+  .offline-addr { margin-top: 14px; font-size: 11.5px; color: #8d9db5; line-height: 1.6; overflow-wrap: anywhere; }
+
+  .footer { margin-top: 22px; text-align: center; font-size: 11.5px; line-height: 1.7; color: #97a6bc; }
+
+  /* ===== 底部确认弹层 ===== */
+  .modal-mask {
+    position: fixed; inset: 0; z-index: 100;
+    background: rgba(12, 22, 40, 0.5);
+    display: flex; align-items: flex-end; justify-content: center;
+    padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+    backdrop-filter: blur(3px);
+  }
+  .modal-sheet {
+    width: 100%; max-width: 520px;
+    background: #fff; border-radius: 26px;
+    padding: 20px 18px 16px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+    animation: sheetUp 0.22s ease both;
+  }
+  @keyframes sheetUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+  .modal-ico {
+    width: 48px; height: 48px; margin: 0 auto 8px;
+    border-radius: 16px; display: grid; place-items: center; font-size: 23px;
+    background: #fff1d8; color: #b86200;
+  }
+  .modal-ico.danger { background: #fff0f0; color: #cf3438; }
+  .modal-ico.neutral { background: #edf4ff; color: #2457cf; }
+  .modal-sheet h3 { margin: 0 0 6px; text-align: center; font-size: 18px; line-height: 1.4; }
+  .modal-sheet p { margin: 0 2px 16px; text-align: center; font-size: 13.5px; line-height: 1.7; color: #5f718c; }
+  .modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .modal-actions button { min-height: 46px; padding: 0 10px; font-size: 14.5px; }
+  .btn-cancel { background: #f2f5fa; color: #42546f; border: 0; }
+  .btn-confirm-danger { background: #d93c3f; color: #fff; border: 0; }
+  .btn-confirm-warn { background: #de8500; color: #fff; border: 0; }
+
+  /* ===== Toast ===== */
+  .toast {
+    position: fixed; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom));
+    transform: translate(-50%, 14px);
+    max-width: 86vw;
+    background: rgba(21, 35, 59, 0.95);
+    color: #fff;
+    font-size: 13px; font-weight: 600; line-height: 1.5; text-align: center;
+    padding: 10px 16px; border-radius: 16px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 200;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.ok { background: rgba(13, 70, 49, 0.96); }
+  .toast.err { background: rgba(135, 29, 33, 0.96); }
+
+  @media (min-width: 720px) {
+    .app { padding-top: 28px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
 </style>
 </head>
 <body>
 <div class="app">
-  <header class="top">
-    <div>
-      <div class="eyebrow">ARMBIAN · S905L2-B</div>
-      <h1>盒子控制台</h1>
-      <p class="sub">当前地址：<b id="currentHost">…</b></p>
+  <div id="demoBar" class="demo-bar" hidden></div>
+
+  <header class="hero">
+    <div class="hero-top">
+      <div class="brand">
+        <div class="brand-ico">🏠</div>
+        <div>
+          <div class="eyebrow">家庭小管家</div>
+          <h1>家里的小盒子</h1>
+        </div>
+      </div>
+      <button id="refreshBtn" class="hero-refresh" type="button" aria-label="刷新状态"><span class="refresh-ico">↻</span><span>刷新</span></button>
     </div>
-    <button class="icon-btn" id="refreshBtn" type="button" aria-label="刷新">↻</button>
+    <p class="hero-sub">共享文件、出门连回家，都在这里</p>
+    <div id="heroStatus"></div>
   </header>
 
-  <div class="offline" id="offline">连接不上盒子，请确认和盒子在同一个 WiFi / 蒲公英组网</div>
-
-  <section class="stats">
-    <div class="stat">
-      <div class="stat-head"><span class="stat-label">内存</span><span class="stat-val" id="memPct">--</span></div>
-      <div class="bar"><i id="memBar"></i></div>
-      <p class="stat-sub" id="memSub">读取中…</p>
-    </div>
-    <div class="stat">
-      <div class="stat-head"><span class="stat-label">存储</span><span class="stat-val" id="diskPct">--</span></div>
-      <div class="bar"><i id="diskBar"></i></div>
-      <p class="stat-sub" id="diskSub">读取中…</p>
-    </div>
-    <div class="stat">
-      <div class="stat-head"><span class="stat-label">CPU 负载</span><span class="stat-val" id="loadVal">--</span></div>
-      <div class="bar"><i id="loadBar"></i></div>
-      <p class="stat-sub" id="loadSub">读取中…</p>
-    </div>
-    <div class="stat">
-      <div class="stat-head"><span class="stat-label">运行时间</span><span class="stat-val" id="upVal" style="font-size:16px">--</span></div>
-      <p class="stat-sub" id="ipSub" style="margin-top:9px">读取中…</p>
-      <p class="stat-sub" id="kernelSub" style="margin-top:4px"></p>
-      <p class="stat-sub" id="powerSub" style="margin-top:4px"></p>
-    </div>
-  </section>
-
-  <a class="primary-btn" id="openlistBtn" target="_blank" rel="noopener">
-    <div class="primary-ico">📁</div>
-    <div class="primary-txt">
-      <b>OpenList 下载机</b>
-      <small id="openlistUrl">…</small>
-    </div>
-    <div class="primary-go">打开 →</div>
-  </a>
-
-  <section class="panel">
-    <div class="panel-title">服务控制 <small id="updatedAt">读取中…</small></div>
-    <div id="services"></div>
-  </section>
-
-  <section class="panel">
-    <div class="info-row">
-      <span class="lbl">Samba 共享</span>
-      <code id="sambaPath">…</code>
-      <button class="mini-btn" id="copySamba" type="button">复制</button>
-    </div>
-    <div class="info-row">
-      <span class="lbl">SSH 登录</span>
-      <code id="sshInfo">…</code>
-      <span class="meta">Termius 用</span>
-    </div>
-  </section>
-
-  <p class="note">
-    🌐 外网使用：手机先连蒲公英 App，再访问 <code id="orayUrlHint">http://&lt;你的蒲公英虚拟IP&gt;</code>，本页按钮会自动切换地址。<br>
-    🖥️ 电脑端高级管理：<a id="cockpitLink" target="_blank" rel="noopener">Cockpit 后台</a>（证书提示点“继续访问”）
-  </p>
+  <main id="main"></main>
+  <div class="footer">只在家里网络或蒲公英组网内使用 · 请勿把地址转发给陌生人</div>
 </div>
-<div id="toast"></div>
+
+<div id="modal" class="modal-mask" hidden>
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div id="modalIco" class="modal-ico">⚠️</div>
+    <h3 id="modalTitle"></h3>
+    <p id="modalBody"></p>
+    <div class="modal-actions">
+      <button id="modalCancel" class="btn-cancel" type="button">先不关</button>
+      <button id="modalConfirm" class="btn-confirm-danger" type="button">确认关闭</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function () {
-  var host = location.hostname || '127.0.0.1';
-  var isLan = /^192\.168\./.test(host) || host === 'localhost' || host === '127.0.0.1';
-  var openlistUrl = 'http://' + host + ':5244';
-  var cockpitUrl = 'https://' + host + ':9090';
-  var sambaPath = '\\\\' + host + '\\nas';
-  var sshInfo = 'root@' + host + ' · 22';
+  'use strict';
 
-  document.getElementById('currentHost').textContent = host + (location.port ? ':' + location.port : '');
-  document.getElementById('openlistBtn').href = openlistUrl;
-  document.getElementById('openlistUrl').textContent = openlistUrl;
-  document.getElementById('sambaPath').textContent = sambaPath;
-  document.getElementById('sshInfo').textContent = sshInfo;
-  document.getElementById('cockpitLink').href = cockpitUrl;
-
-  var fmtSize = function (bytes) {
-    if (!bytes && bytes !== 0) return '--';
-    var gb = bytes / 1073741824;
-    if (gb >= 1) return gb.toFixed(1) + ' GB';
-    return Math.round(bytes / 1048576) + ' MB';
+  var DEMO_HOST = '192.168.1.100';
+  var DEMO_DATA = {
+    ok: true,
+    time: Math.floor(Date.now() / 1000),
+    hostname: 'armbian',
+    kernel: '6.18.68-ophub',
+    cpu_count: 4,
+    load: [0.18, 0.12, 0.09],
+    temp_c: 43.2,
+    uptime: '3天4小时',
+    uptime_sec: 273600,
+    memory: { total: 2147483648, used: 768000000, available: 1379483648, percent: 35.8 },
+    disk: { total: 8375186227, used: 4400000000, free: 3975186227, percent: 52.5 },
+    ips: { wlan0: ['192.168.1.100'], oray_vnc: ['172.16.2.100'] },
+    bt_name: 'armbian',
+    bt_pair: { on: false, remain: 0 },
+    services: [
+      { id: 'smbd', name: 'Samba 文件共享', desc: '局域网共享 nas 文件夹', action: true, state: 'active', active: true },
+      { id: 'nmbd', name: 'Samba 名称广播', desc: '让 Windows 能发现盒子', action: true, state: 'active', active: true },
+      { id: 'pgyvpn', name: '蒲公英组网', desc: '外网访问（蒲公英虚拟 IP）', action: true, state: 'active', active: true },
+      { id: 'bluetooth', name: '蓝牙', desc: '手机、音箱等设备连接（当前名称：armbian）', action: true, state: 'active', active: true },
+      { id: 'cockpit', name: 'Cockpit 管理', desc: '电脑端高级管理后台', action: true, state: 'active', active: true },
+      { id: 'ssh', name: 'SSH 远程登录', desc: 'Termius / 电脑终端', action: true, state: 'active', active: true }
+    ]
   };
-  var esc = function (s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
-      return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+
+  var SERVICE_META = {
+    smbd: {
+      plain: '文件共享', alias: 'Samba', icon: '🗂️', group: 'main',
+      desc: '家里电脑可以直接访问共享文件夹',
+      stopEffect: '关闭后，电脑将无法访问共享文件夹。需要时可以随时重新开启。'
+    },
+    pgyvpn: {
+      plain: '出门连回家', alias: '蒲公英', icon: '🧳', group: 'main',
+      desc: '人在外面时，也能访问家里的盒子和文件',
+      stopEffect: '关闭后，在外面就无法连回家里了（在家时不受影响）。',
+      protectRemoteStop: true
+    },
+    bluetooth: {
+      plain: '蓝牙', alias: 'armbian', icon: '🔗', group: 'main',
+      stopEffect: '关闭后，手机、音箱等设备暂时搜不到也连不上盒子；需要时在网页里重新开启即可。',
+      noRestart: true, onLabel: '已开启'
+    },
+    nmbd: {
+      plain: '电脑发现盒子', alias: 'nmbd', icon: '📡', group: 'advanced',
+      desc: '让 Windows 在“网络”里更容易找到这台盒子',
+      stopEffect: '关闭后，Windows 可能要手动输入地址才能访问共享文件夹。'
+    },
+    cockpit: {
+      plain: '电脑高级管理', alias: 'Cockpit', icon: '💻', group: 'advanced',
+      desc: '用电脑浏览器做更深入的设置，平时用不到',
+      stopEffect: '关闭后，电脑上的高级管理后台将打不开。'
+    },
+    ssh: {
+      plain: '维修通道', alias: 'SSH', icon: '🔧', group: 'advanced',
+      desc: '技术人员远程维护用，家人平时不用动它',
+      stopEffect: '关闭后，远程维修通道会断开，一般家人不需要关它。'
+    }
+  };
+
+  var MAIN_SERVICES = ['smbd', 'pgyvpn', 'bluetooth'];
+  var OVERALL_SERVICES = ['smbd', 'pgyvpn'];
+  var ADVANCED_SERVICES = ['nmbd', 'cockpit', 'ssh'];
+  var ACTION_DONE = { start: '已开启', stop: '已关闭', restart: '已重新启动' };
+
+  var state = {
+    mode: 'loading',
+    data: null,
+    busy: null,
+    lastUpdated: null,
+    demoOffline: false,
+    advancedOpen: false,
+    helpOpen: false,
+    modal: null,
+    pairEnd: 0
+  };
+
+  var mainEl = document.getElementById('main');
+  var heroStatusEl = document.getElementById('heroStatus');
+  var demoBarEl = document.getElementById('demoBar');
+  var modalEl = document.getElementById('modal');
+  var modalIcoEl = document.getElementById('modalIco');
+  var modalTitleEl = document.getElementById('modalTitle');
+  var modalBodyEl = document.getElementById('modalBody');
+  var modalCancelEl = document.getElementById('modalCancel');
+  var modalConfirmEl = document.getElementById('modalConfirm');
+  var toastEl = document.getElementById('toast');
+  var refreshBtn = document.getElementById('refreshBtn');
+
+  var params = new URLSearchParams(location.search);
+  var isDemoHost = params.get('demo') === '1' ||
+    location.protocol === 'file:' ||
+    /(^|\.)(doubao\.link|feishu\.link)$/.test(location.hostname);
+
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
     });
-  };
-  var toastTimer = null;
-  function toast(msg) {
-    var el = document.getElementById('toast');
-    el.textContent = msg;
-    el.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2200);
   }
+
+  function clone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function fmtSize(bytes) {
+    if (bytes == null || isNaN(Number(bytes))) return '--';
+    var n = Number(bytes);
+    if (n >= 1073741824) return (n / 1073741824).toFixed(1) + ' GB';
+    if (n >= 1048576) return Math.round(n / 1048576) + ' MB';
+    if (n >= 1024) return Math.round(n / 1024) + ' KB';
+    return n + ' B';
+  }
+
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+
+  function clockText(timestamp) {
+    var d = timestamp ? new Date(timestamp) : new Date();
+    return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+  }
+
+  function effectiveHost() {
+    if (state.mode === 'demo') return DEMO_HOST;
+    return location.hostname || '127.0.0.1';
+  }
+
+  function isLanNow() {
+    if (state.mode === 'demo') return true;
+    var h = location.hostname || '';
+    return /^192\.168\./.test(h) || h === 'localhost' || h === '127.0.0.1';
+  }
+
+  function linksFor(data) {
+    var host = effectiveHost();
+    var ips = (data && data.ips) || {};
+    var lanIp = (ips.wlan0 && ips.wlan0[0]) || (ips.eth0 && ips.eth0[0]) || '';
+    var orayIp = (ips.oray_vnc && ips.oray_vnc[0]) || '';
+    if (!orayIp && ips) {
+      var keys = Object.keys(ips);
+      for (var i = 0; i < keys.length; i++) {
+        if (/oray|pgy|tun/i.test(keys[i]) && ips[keys[i]] && ips[keys[i]][0]) {
+          orayIp = ips[keys[i]][0];
+          break;
+        }
+      }
+    }
+    return {
+      host: host,
+      lanIp: lanIp,
+      orayIp: orayIp,
+      cockpit: 'https://' + host + ':9090',
+      samba: '\\\\' + host + '\\nas',
+      ssh: 'root@' + host + ' · 22'
+    };
+  }
+
+  function metaFor(service) {
+    var base = SERVICE_META[service.id] || {};
+    return {
+      plain: base.plain || service.name || service.id,
+      alias: base.alias || '',
+      icon: base.icon || '⚙️',
+      group: base.group || 'advanced',
+      desc: base.desc || service.desc || '',
+      stopEffect: base.stopEffect || '关闭后相关功能会暂时不可用。需要时可以随时重新开启。',
+      protectRemoteStop: !!base.protectRemoteStop,
+      noRestart: !!base.noRestart,
+      onLabel: base.onLabel || '运行中'
+    };
+  }
+
+  function serviceById(data, id) {
+    if (!data || !Array.isArray(data.services)) return null;
+    for (var i = 0; i < data.services.length; i++) {
+      if (data.services[i].id === id) return data.services[i];
+    }
+    return null;
+  }
+
+  function serviceDisplayState(service) {
+    if (state.busy === service.id) return { key: 'busy', label: '处理中' };
+    if (service.active) return { key: 'on', label: metaFor(service).onLabel };
+    var raw = String(service.state || '').toLowerCase();
+    if (raw === 'failed') return { key: 'failed', label: '启动失败' };
+    if (raw === 'activating' || raw === 'deactivating' || raw === 'reloading') return { key: 'busy', label: '处理中' };
+    if (!raw || raw === 'unknown') return { key: 'unknown', label: '状态未知' };
+    return { key: 'off', label: '已关闭' };
+  }
+
+  function barClass(pct) {
+    var n = Number(pct) || 0;
+    if (n >= 85) return 'high';
+    if (n >= 70) return 'mid';
+    return '';
+  }
+
+  function computeOverall(data) {
+    var services = Array.isArray(data.services) ? data.services : [];
+    var main = OVERALL_SERVICES.map(function (id) {
+      return services.find(function (s) { return s.id === id; });
+    }).filter(Boolean);
+    var stopped = main.filter(function (s) { return !s.active; });
+    var failed = stopped.filter(function (s) { return String(s.state || '').toLowerCase() === 'failed'; });
+    var diskPct = Number(data.disk && data.disk.percent) || 0;
+    var temp = data.temp_c;
+
+    if (diskPct >= 90) {
+      return {
+        tone: 'warn', icon: '!', title: '存储空间快满了',
+        desc: '还剩 ' + fmtSize(data.disk && data.disk.free) + '，建议清理一些不用的文件'
+      };
+    }
+    if (temp != null && Number(temp) >= 75) {
+      return {
+        tone: 'warn', icon: '!', title: '盒子有点热',
+        desc: '当前 ' + temp + '℃，注意通风散热'
+      };
+    }
+    if (failed.length) {
+      return {
+        tone: 'warn', icon: '!', title: '有 ' + failed.length + ' 个功能没启动成功',
+        desc: failed.map(function (s) { return metaFor(s).plain; }).join('、') + ' 可以点下面的“重新开启”再试一次'
+      };
+    }
+    if (stopped.length) {
+      if (main.length && stopped.length === main.length) {
+        return {
+          tone: 'info', icon: 'i', title: '主要功能都关着',
+          desc: '可以在下面「功能开关」里重新开启'
+        };
+      }
+      return {
+        tone: 'info', icon: 'i', title: '有 ' + stopped.length + ' 个功能关着',
+        desc: stopped.map(function (s) { return metaFor(s).plain; }).join('、') + ' 现在关着，需要时在下面开启即可'
+      };
+    }
+    return {
+      tone: 'ok', icon: '✓', title: '盒子一切正常',
+      desc: '文件共享、出门连回家都开着'
+    };
+  }
+
+  function quickCardsHTML(data) {
+    var links = linksFor(data);
+    var smbSvc = serviceById(data, 'smbd');
+    var smbActive = smbSvc ? !!smbSvc.active : false;
+    var busySmb = state.busy === 'smbd';
+    var anyBusy = !!state.busy;
+
+    var sambaCard;
+    if (smbActive) {
+      sambaCard = '<button class="quick-card quick-primary" type="button" data-act="copy" data-copy="' + esc(links.samba) + '" data-toast="已复制共享地址，去电脑资源管理器地址栏粘贴打开">' +
+        '<div class="quick-ico">🗂️</div>' +
+        '<div class="quick-text"><strong>共享文件夹</strong><span>给电脑用：复制地址，粘到资源管理器</span><small>' + esc(links.samba) + '</small></div>' +
+        '<div class="quick-go">复制</div></button>';
+    } else {
+      sambaCard = '<button class="quick-card quick-primary off" type="button" data-act="start-now" data-service="smbd" data-quick="1"' + (anyBusy ? ' disabled' : '') + '>' +
+        '<div class="quick-ico">🗂️</div>' +
+        '<div class="quick-text"><strong>文件共享现在关着</strong><span>点一下重新开启</span><small>' + esc(links.samba) + '</small></div>' +
+        '<div class="quick-go">' + (busySmb ? '开启中…' : '开启 →') + '</div></button>';
+    }
+
+    return sambaCard;
+  }
+
+  function statsHTML(data) {
+    var mem = data.memory || {};
+    var disk = data.disk || {};
+    var memPct = Number(mem.percent) || 0;
+    var diskPct = Number(disk.percent) || 0;
+    var temp = data.temp_c;
+    var tempText = temp == null ? '--' : temp + '℃';
+    var tempSub = temp == null ? '未读取到温度' : (Number(temp) >= 75 ? '偏热，注意散热' : (Number(temp) >= 65 ? '稍微有点热' : '温度正常'));
+    var loads = Array.isArray(data.load) ? data.load : [0];
+    var cores = Number(data.cpu_count) || 1;
+    var loadRatio = (Number(loads[0]) || 0) / cores;
+    var loadText = loadRatio < 0.5 ? '运行很轻松' : (loadRatio < 1 ? '运行正常' : '有点忙');
+    var uptimeText = data.uptime || '--';
+
+    return '<div class="stats">' +
+      '<div class="stat">' +
+        '<div class="stat-label">运行内存</div>' +
+        '<div class="stat-val">' + Math.round(memPct) + '%</div>' +
+        '<div class="bar"><i class="' + barClass(memPct) + '" style="width:' + Math.max(0, Math.min(100, memPct)) + '%"></i></div>' +
+        '<p class="stat-sub">还剩 ' + fmtSize(mem.available) + ' / 共 ' + fmtSize(mem.total) + '</p>' +
+      '</div>' +
+      '<div class="stat">' +
+        '<div class="stat-label">存储空间</div>' +
+        '<div class="stat-val">' + Math.round(diskPct) + '%</div>' +
+        '<div class="bar"><i class="' + barClass(diskPct) + '" style="width:' + Math.max(0, Math.min(100, diskPct)) + '%"></i></div>' +
+        '<p class="stat-sub">还剩 ' + fmtSize(disk.free) + ' / 共 ' + fmtSize(disk.total) + '</p>' +
+      '</div>' +
+      '<div class="stat">' +
+        '<div class="stat-label">盒子温度</div>' +
+        '<div class="stat-val">' + esc(tempText) + '</div>' +
+        '<p class="stat-sub" style="margin-top:9px">' + esc(tempSub) + '</p>' +
+      '</div>' +
+      '<div class="stat">' +
+        '<div class="stat-label">已连续运行</div>' +
+        '<div class="stat-val small">' + esc(uptimeText) + '</div>' +
+        '<p class="stat-sub" style="margin-top:9px">' + esc(loadText) + '</p>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function powerHTML(data) {
+    var uptimeSec = Number(data.uptime_sec) || 0;
+    var kwh = uptimeSec / 3600 * 4 / 1000;
+    var kwhText = kwh < 0.1 ? kwh.toFixed(3) : kwh.toFixed(2);
+    var cost = kwh * 0.6;
+    var costText = cost > 0 && cost < 0.01 ? '不到 0.01 元' : '约 ' + cost.toFixed(2) + ' 元';
+    return '<div class="power-card">' +
+      '<div class="power-ico">⚡</div>' +
+      '<div class="power-main">' +
+        '<div class="power-title">这次开机大约用了多少电</div>' +
+        '<div class="power-hint">按平均 4W 估算，电价按 0.6 元/度算，仅供参考</div>' +
+        '<div class="power-value">' + kwhText + '<em>度</em></div>' +
+        '<div class="power-foot">' + costText + ' · 已连续运行 ' + esc(data.uptime || '--') + '</div>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function mmss(sec) {
+    var s = Math.max(0, Math.round(Number(sec) || 0));
+    return pad2(Math.floor(s / 60)) + ':' + pad2(s % 60);
+  }
+
+  function btPairHTML() {
+    var pair = (state.data && state.data.bt_pair) || {};
+    var name = (state.data && state.data.bt_name) || 'armbian';
+    var on = !!pair.on && Number(pair.remain) > 0;
+    var busy = state.busy === 'bt-pair';
+    if (on) {
+      return '<div class="bt-pair on">' +
+        '<div class="bt-pair-head"><span class="dot"></span>现在可被搜索和配对 · 剩 <span id="btPairTimer">' + mmss(pair.remain) + '</span></div>' +
+        '<div class="bt-pair-tip">手机蓝牙里会出现 <b>' + esc(name) + '</b>，点它配对就行，盒子上不用再操作。时间到会自动关掉。</div>' +
+        '<div class="bt-pair-act"><button class="bt-pair-close" type="button" data-act="bt-pair-close"' + (busy ? ' disabled' : '') + '>' + (busy ? '处理中…' : '提前关闭') + '</button></div>' +
+        '</div>';
+    }
+    return '<div class="bt-pair">' +
+      '<div class="bt-pair-head"><span class="dot"></span>想连新设备？可以让它临时可被搜索</div>' +
+      '<div class="bt-pair-tip">平时盒子不广播自己，手机蓝牙里搜不到。点下面按钮后，<b>2 分钟</b>内手机能搜到 <b>' + esc(name) + '</b> 并自动完成配对，时间到会自己关上。</div>' +
+      '<div class="bt-pair-act"><button class="bt-pair-open" type="button" data-act="bt-pair-open"' + (busy ? ' disabled' : '') + '>' + (busy ? '正在开启…' : '开启临时配对') + '</button></div>' +
+      '</div>';
+  }
+
+  function serviceCardHTML(service) {
+    var m = metaFor(service);
+    var active = !!service.active;
+    var busy = state.busy === service.id;
+    var anyBusy = !!state.busy;
+    var display = serviceDisplayState(service);
+    var serverBusy = display.key === 'busy';
+    var remoteLocked = m.protectRemoteStop && !isLanNow();
+    var lockHtml = '';
+    var noteHtml = '';
+    var actionsHtml = '';
+
+    if (active) {
+      if (remoteLocked) {
+        lockHtml = '<div class="svc-lock">你正在通过外网访问，为避免断开连接，“关闭”和“重启”都暂时不能点；需要时请在家里操作。</div>';
+      }
+      var restartDisabled = anyBusy || serverBusy || remoteLocked || service.action === false;
+      var stopDisabled = anyBusy || serverBusy || remoteLocked || service.action === false;
+      actionsHtml =
+        (m.noRestart ? '' : '<button class="btn-soft" type="button" data-act="ask-action" data-service="' + esc(service.id) + '" data-action="restart"' + (restartDisabled ? ' disabled' : '') + '>' + (busy ? '处理中…' : '重启一下') + '</button>') +
+        '<button class="btn-stop" type="button" data-act="ask-action" data-service="' + esc(service.id) + '" data-action="stop"' + (stopDisabled ? ' disabled' : '') + '>关闭</button>';
+    } else {
+      var failed = String(service.state || '').toLowerCase() === 'failed';
+      if (failed) {
+        noteHtml = '<div class="svc-note">上次没有启动成功，可以点下面再试一次；如果还是不行，稍后再刷新看看。</div>';
+      }
+      var startDisabled = anyBusy || serverBusy || service.action === false;
+      var startLabel = busy ? '正在开启…' : (failed ? '重新开启' : (serverBusy ? '处理中…' : '开启'));
+      actionsHtml = '<button class="btn-start" type="button" data-act="start-now" data-service="' + esc(service.id) + '"' + (startDisabled ? ' disabled' : '') + '>' + startLabel + '</button>';
+    }
+
+    return '<article class="service-card ' + (active ? '' : 'is-off') + '">' +
+      '<div class="svc-top">' +
+        '<div class="svc-ico">' + esc(m.icon) + '</div>' +
+        '<div class="svc-text">' +
+          '<div class="svc-name">' + esc(m.plain) + (m.alias ? '<span class="alias">' + esc(m.alias) + '</span>' : '') + '</div>' +
+          '<div class="svc-desc">' + esc(m.desc) + '</div>' +
+        '</div>' +
+        '<span class="state-badge ' + display.key + '"><i></i>' + display.label + '</span>' +
+      '</div>' +
+      lockHtml +
+      noteHtml +
+      '<div class="svc-actions">' + actionsHtml + '</div>' +
+      ((service.id === 'bluetooth' && active) ? btPairHTML() : '') +
+    '</article>';
+  }
+
+  function advancedHTML(data) {
+    var links = linksFor(data);
+    var services = Array.isArray(data.services) ? data.services : [];
+    var advIds = ADVANCED_SERVICES.slice();
+    services.forEach(function (s) {
+      if (advIds.indexOf(s.id) === -1 && MAIN_SERVICES.indexOf(s.id) === -1) advIds.push(s.id);
+    });
+    var advServices = advIds.map(function (id) {
+      return services.find(function (s) { return s.id === id; });
+    }).filter(Boolean);
+    var activeCount = advServices.filter(function (s) { return s.active; }).length;
+
+    var body = '';
+    if (state.advancedOpen) {
+      body = '<div class="fold-body">' +
+        advServices.map(serviceCardHTML).join('') +
+        '<div class="conn-box">' +
+          '<div class="conn-row"><span class="lbl">当前打开</span><code>' + esc(links.host) + '</code></div>' +
+          '<div class="conn-row"><span class="lbl">局域网</span><code>' + esc(links.lanIp || links.host) + '</code>' +
+            (links.lanIp ? '<button class="mini-btn" type="button" data-act="copy" data-copy="' + esc(links.lanIp) + '" data-toast="已复制局域网地址">复制</button>' : '') +
+          '</div>' +
+          '<div class="conn-row"><span class="lbl">蒲公英</span><code>' + esc(links.orayIp || '未检测到') + '</code>' +
+            (links.orayIp ? '<button class="mini-btn" type="button" data-act="copy" data-copy="' + esc(links.orayIp) + '" data-toast="已复制蒲公英地址">复制</button>' : '') +
+          '</div>' +
+          '<div class="conn-row"><span class="lbl">SSH 维修</span><code>' + esc(links.ssh) + '</code>' +
+            '<button class="mini-btn" type="button" data-act="copy" data-copy="' + esc(links.ssh) + '" data-toast="已复制 SSH 地址">复制</button>' +
+          '</div>' +
+        '</div>' +
+        '<a class="link-btn" href="' + esc(links.cockpit) + '" target="_blank" rel="noopener">打开电脑高级管理后台（Cockpit）→</a>' +
+        '<div style="margin-top:8px;font-size:12px;line-height:1.55;color:#8291a8;text-align:center">如果电脑提示证书不安全，选择“继续访问”即可</div>' +
+      '</div>';
+    }
+
+    return '<div class="fold ' + (state.advancedOpen ? 'open' : '') + '">' +
+      '<button class="fold-head" type="button" data-act="toggle-advanced" aria-expanded="' + (state.advancedOpen ? 'true' : 'false') + '">' +
+        '<div class="fold-title"><b>高级工具</b><small>电脑管理后台、维修通道等 · 平时用不到（' + activeCount + '/' + advServices.length + ' 开启）</small></div>' +
+        '<span class="chev">⌄</span>' +
+      '</button>' +
+      body +
+    '</div>';
+  }
+
+  function helpHTML() {
+    var body = '';
+    if (state.helpOpen) {
+      body = '<div class="fold-body">' +
+        '<ul class="help-list">' +
+          '<li><b>在家：</b>手机连接家里 WiFi，打开这个页面就行。</li>' +
+          '<li><b>出门：</b>先打开「蒲公英」App 连上，再打开这个页面。</li>' +
+          '<li><b>共享文件夹给电脑用：</b>点上面的「共享文件夹」复制地址，在电脑文件资源管理器的地址栏粘贴打开。</li>' +
+          '<li><b>蓝牙：</b>在「功能开关」里可以随时开启或关闭，当前蓝牙名称显示在卡片上。</li>' +
+          '<li><b>手机连盒子蓝牙：</b>点蓝牙卡片里的「开启临时配对」，2 分钟内手机就能搜到它并直接配对，时间到会自动关上。</li>' +
+          '<li><b>打不开盒子：</b>先看看盒子电源和 WiFi，在外面再检查蒲公英；最后点右上角刷新。</li>' +
+          '<li><b>关于耗电：</b>盒子本身没有电表，页面里的耗电量按平均 4W 估算，只能看个大概；要精确数值得接智能插座。</li>' +
+          '<li><b>安全提醒：</b>不要在公共 WiFi 下操作，也不要把这个页面地址转发给外人。</li>' +
+        '</ul>' +
+      '</div>';
+    }
+    return '<div class="fold ' + (state.helpOpen ? 'open' : '') + '">' +
+      '<button class="fold-head" type="button" data-act="toggle-help" aria-expanded="' + (state.helpOpen ? 'true' : 'false') + '">' +
+        '<div class="fold-title"><b>怎么用？</b><small>在家、出门、共享文件夹的小提示</small></div>' +
+        '<span class="chev">⌄</span>' +
+      '</button>' +
+      body +
+    '</div>';
+  }
+
+  function dashboardHTML(data) {
+    var mainServices = MAIN_SERVICES.map(function (id) {
+      return serviceById(data, id);
+    }).filter(Boolean);
+    // 服务器返回的未归类新服务会在高级工具里展示，不丢功能
+    var updated = '更新于 ' + clockText(state.lastUpdated);
+    return '<section class="section">' +
+        '<div class="section-head"><h2>常用功能</h2><span>点一下就能用</span></div>' +
+        quickCardsHTML(data) +
+      '</section>' +
+      '<section class="section">' +
+        '<div class="section-head"><h2>盒子状态</h2><span>' + updated + '</span></div>' +
+        statsHTML(data) +
+        powerHTML(data) +
+      '</section>' +
+      '<section class="section">' +
+        '<div class="section-head"><h2>功能开关</h2><span>不用时可以关掉</span></div>' +
+        mainServices.map(serviceCardHTML).join('') +
+        advancedHTML(data) +
+      '</section>' +
+      '<section class="section">' +
+        helpHTML() +
+      '</section>';
+  }
+
+  function offlineHTML() {
+    var host = location.hostname || '127.0.0.1';
+    var port = location.port ? ':' + location.port : '';
+    return '<div class="offline-card">' +
+      '<div class="offline-emoji">📡</div>' +
+      '<h2>暂时连不上盒子</h2>' +
+      '<p>手机要先连家里 WiFi；如果在外面，请先打开蒲公英，再点下面的按钮重新连接。</p>' +
+      '<button class="offline-btn" type="button" data-act="retry">重新连接</button>' +
+      '<div class="offline-addr">当前地址：' + esc(host + port) + '</div>' +
+    '</div>';
+  }
+
+  function loadingHTML() {
+    return '<section class="section">' +
+      '<div class="section-head"><h2>正在连接盒子</h2><span>请稍等…</span></div>' +
+      '<div class="skeleton-grid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>' +
+      '<div class="skeleton" style="height:76px;margin-bottom:10px"></div>' +
+      '<div class="skeleton" style="height:118px"></div>' +
+    '</section>';
+  }
+
+  function renderDemoBar() {
+    if (state.mode !== 'demo') {
+      demoBarEl.hidden = true;
+      demoBarEl.innerHTML = '';
+      return;
+    }
+    demoBarEl.hidden = false;
+    demoBarEl.innerHTML =
+      '<div class="demo-row">' +
+        '<span class="demo-tag">原型预览</span>' +
+        '<span class="demo-text">以下为演示数据；装到盒子上后会自动显示真实状态，按钮也能真的控制服务。</span>' +
+      '</div>' +
+      '<div class="demo-switch">' +
+        '<button type="button" data-act="demo-normal" class="' + (state.demoOffline ? '' : 'on') + '">正常状态</button>' +
+        '<button type="button" data-act="demo-offline" class="' + (state.demoOffline ? 'on' : '') + '">连不上预览</button>' +
+      '</div>';
+  }
+
+  function renderHeroStatus() {
+    if ((state.mode !== 'real' && state.mode !== 'demo') || !state.data || (state.mode === 'demo' && state.demoOffline)) {
+      heroStatusEl.innerHTML = '';
+      return;
+    }
+    var overall = computeOverall(state.data);
+    heroStatusEl.innerHTML =
+      '<div class="hero-status ' + overall.tone + '">' +
+        '<div class="hs-icon">' + esc(overall.icon) + '</div>' +
+        '<div><div class="hs-title">' + esc(overall.title) + '</div><div class="hs-desc">' + esc(overall.desc) + '</div></div>' +
+      '</div>';
+  }
+
+  function render() {
+    renderDemoBar();
+    renderHeroStatus();
+    if (state.mode === 'loading') {
+      mainEl.innerHTML = loadingHTML();
+    } else if (state.mode === 'offline' || (state.mode === 'demo' && state.demoOffline)) {
+      mainEl.innerHTML = offlineHTML();
+    } else if (state.data) {
+      mainEl.innerHTML = dashboardHTML(state.data);
+    }
+    // 页面重绘后保持弹层状态独立
+    renderModal();
+  }
+
+  function showToast(msg, tone) {
+    toastEl.textContent = msg;
+    toastEl.className = 'toast show' + (tone ? ' ' + tone : '');
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(function () {
+      toastEl.className = 'toast' + (tone ? ' ' + tone : '');
+    }, 2800);
+  }
+
   function copyText(text, okMsg) {
-    var done = function () { toast(okMsg || '已复制'); };
+    var done = function () { showToast(okMsg || '已复制', 'ok'); };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
-    } else { fallbackCopy(text); done(); }
+    } else {
+      fallbackCopy(text);
+      done();
+    }
   }
+
   function fallbackCopy(text) {
     var ta = document.createElement('textarea');
-    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.focus(); ta.select();
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
     try { document.execCommand('copy'); } catch (e) {}
     document.body.removeChild(ta);
   }
-  document.getElementById('copySamba').addEventListener('click', function () { copyText(sambaPath, '已复制共享路径'); });
 
-  function setBar(el, pct) {
-    pct = Math.max(0, Math.min(100, Number(pct) || 0));
-    el.style.width = pct + '%';
-    el.style.background = pct >= 85 ? 'var(--red)' : (pct >= 65 ? 'var(--orange)' : 'var(--blue)');
+  function openConfirm(serviceId, action) {
+    if (state.busy) return;
+    state.modal = { serviceId: serviceId, action: action };
+    renderModal();
+    setTimeout(function () { if (modalConfirmEl) modalConfirmEl.focus(); }, 40);
   }
 
-  function render(data) {
-    var mem = data.memory || {}, disk = data.disk || {};
-    document.getElementById('memPct').textContent = (mem.percent || 0).toFixed(0) + '%';
-    setBar(document.getElementById('memBar'), mem.percent);
-    document.getElementById('memSub').textContent =
-      '已用 ' + fmtSize(mem.used) + ' / ' + fmtSize(mem.total);
+  function closeModal() {
+    state.modal = null;
+    renderModal();
+  }
 
-    document.getElementById('diskPct').textContent = (disk.percent || 0).toFixed(0) + '%';
-    setBar(document.getElementById('diskBar'), disk.percent);
-    document.getElementById('diskSub').textContent =
-      '已用 ' + fmtSize(disk.used) + ' · 剩 ' + fmtSize(disk.free);
+  function renderModal() {
+    if (!state.modal) {
+      modalEl.hidden = true;
+      return;
+    }
+    var data = state.data;
+    var service = serviceById(data, state.modal.serviceId);
+    if (!service) {
+      state.modal = null;
+      modalEl.hidden = true;
+      return;
+    }
+    var m = metaFor(service);
+    var action = state.modal.action;
+    var isStop = action === 'stop';
+    modalEl.hidden = false;
+    modalIcoEl.className = 'modal-ico ' + (isStop ? 'danger' : 'neutral');
+    modalIcoEl.textContent = isStop ? '⚠️' : '🔄';
+    modalTitleEl.textContent = isStop ? '要关闭「' + m.plain + '」吗？' : '重启「' + m.plain + '」？';
+    modalBodyEl.textContent = isStop
+      ? m.stopEffect
+      : '通常几秒钟就能完成，期间相关功能可能暂时打不开。';
+    modalCancelEl.textContent = isStop ? '先不关' : '先不重启';
+    modalConfirmEl.textContent = isStop ? '确认关闭' : '确认重启';
+    modalConfirmEl.className = isStop ? 'btn-confirm-danger' : 'btn-confirm-warn';
+  }
 
-    var loads = data.load || [0, 0, 0];
-    var cores = data.cpu_count || 1;
-    document.getElementById('loadVal').textContent = Number(loads[0]).toFixed(2);
-    setBar(document.getElementById('loadBar'), Math.min(100, loads[0] / cores * 100));
-    document.getElementById('loadSub').textContent =
-      (data.temp_c != null ? '温度 ' + data.temp_c + '°C · ' : '') + cores + ' 核';
+  function wait(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
 
-    document.getElementById('upVal').textContent = data.uptime || '--';
-    var wlan = (data.ips && data.ips.wlan0 && data.ips.wlan0[0]) || host;
-    var oray = (data.ips && data.ips.oray_vnc && data.ips.oray_vnc[0]) || '';
-    document.getElementById('ipSub').textContent = '局域网 ' + wlan + (oray ? ' · 蒲公英 ' + oray : '');
-    document.getElementById('kernelSub').textContent = '内核 ' + (data.kernel || '--');
-    var kwh = (Number(data.uptime_sec) || 0) / 3600 * 4 / 1000;
-    document.getElementById('powerSub').textContent = '估算耗电约 ' + kwh.toFixed(3) + ' 度（4W）';
+  function actionDoneMessage(m, serviceId, action, opts) {
+    if (opts && opts.fromQuick && action === 'start') {
+      if (serviceId === 'smbd') return '文件共享已开启，现在可以复制共享地址了';
+    }
+    return m.plain + ACTION_DONE[action];
+  }
 
-    var wrap = document.getElementById('services');
-    wrap.innerHTML = (data.services || []).map(function (s) {
-      var btns = '';
-      if (s.active) {
-        var canStop = !(s.id === 'pgyvpn' && !isLan);
-        if (canStop) {
-          btns += '<button class="rbtn stop" data-action="stop" data-service="' + esc(s.id) + '" data-name="' + esc(s.name) + '">停止</button>';
+  function performAction(serviceId, action, opts) {
+    opts = opts || {};
+    if (state.busy || !state.data) return;
+    var service = serviceById(state.data, serviceId);
+    if (!service) return;
+    var m = metaFor(service);
+
+    state.busy = serviceId;
+    state.modal = null;
+    renderModal();
+    render();
+
+    if (state.mode === 'demo') {
+      wait(520).then(function () {
+        if (action === 'start' || action === 'restart') {
+          service.active = true;
+          service.state = 'active';
+        } else if (action === 'stop') {
+          service.active = false;
+          service.state = 'inactive';
         }
-        btns += '<button class="rbtn" data-action="restart" data-service="' + esc(s.id) + '" data-name="' + esc(s.name) + '">重启</button>';
-      } else {
-        btns += '<button class="rbtn start" data-action="start" data-service="' + esc(s.id) + '" data-name="' + esc(s.name) + '">启动</button>';
-      }
-      return '<div class="svc">' +
-        '<span class="sdot ' + (s.active ? 'on' : 'off') + '"></span>' +
-        '<div class="sbody"><div class="sname">' + esc(s.name) + '</div><div class="sdesc">' + esc(s.desc) + '</div></div>' +
-        '<div class="sright">' +
-          '<span class="sstate ' + (s.active ? 'on' : 'off') + '">' + (s.active ? '运行中' : '已停止') + '</span>' +
-          btns +
-        '</div></div>';
-    }).join('');
-
-    wrap.querySelectorAll('[data-action]').forEach(function (btn) {
-      btn.addEventListener('click', function () { actionService(btn); });
-    });
-
-    var d = new Date();
-    var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
-    document.getElementById('updatedAt').textContent = '更新于 ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
-  }
-
-  function loadStatus(manual) {
-    var btn = document.getElementById('refreshBtn');
-    if (manual) { btn.classList.remove('spin'); void btn.offsetWidth; btn.classList.add('spin'); }
-    return fetch('/api/status', { cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (data) {
-        if (!data || !data.ok) throw new Error('bad payload');
-        document.getElementById('offline').classList.remove('show');
-        render(data);
-      })
-      .catch(function () {
-        document.getElementById('offline').classList.add('show');
-        document.getElementById('updatedAt').textContent = '连接失败';
+        state.busy = null;
+        state.lastUpdated = Date.now();
+        render();
+        showToast(actionDoneMessage(m, serviceId, action, opts), 'ok');
       });
-  }
+      return;
+    }
 
-  function actionService(btn) {
-    var svc = btn.getAttribute('data-service');
-    var act = btn.getAttribute('data-action');
-    var name = btn.getAttribute('data-name');
-    var confirmMsg = '';
-    if (act === 'stop') confirmMsg = '确定要停止「' + name + '」吗？停止后相关功能会不可用。';
-    if (act === 'restart') confirmMsg = '确定要重启「' + name + '」吗？';
-    if (confirmMsg && !window.confirm(confirmMsg)) return;
-    var busy = act === 'start' ? '启动中' : (act === 'stop' ? '停止中' : '重启中');
-    var doneText = act === 'start' ? '已启动' : (act === 'stop' ? '已停止' : '已重启');
-    btn.disabled = true;
-    btn.textContent = busy;
     fetch('/api/action', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ service: svc, action: act })
-    }).then(function (r) { return r.json(); })
-      .then(function (res) {
-        if (res && res.ok) { toast(name + ' ' + doneText); }
-        else { toast((res && res.message) || '操作失败'); }
+      body: JSON.stringify({ service: serviceId, action: action })
+    }).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (body) {
+        if (!r.ok || !body || !body.ok) {
+          throw new Error((body && body.message) || '操作没有成功');
+        }
+        return body;
+      });
+    }).then(function () {
+      showToast(actionDoneMessage(m, serviceId, action, opts), 'ok');
+      return loadStatus(false, true);
+    }).catch(function (err) {
+      console.error('[portal] action failed:', err);
+      var msg = (err && err.message) ? String(err.message) : '';
+      if (!/[\u4e00-\u9fa5]/.test(msg)) msg = '请稍后再试';
+      showToast('操作没成功：' + msg, 'err');
+    }).finally(function () {
+      state.busy = null;
+      render();
+    });
+  }
+
+  function btPairAction(action) {
+    if (state.busy || !state.data) return;
+    state.busy = 'bt-pair';
+    render();
+
+    if (state.mode === 'demo') {
+      wait(420).then(function () {
+        state.data.bt_pair = action === 'open' ? { on: true, remain: 120 } : { on: false, remain: 0 };
+        state.pairEnd = action === 'open' ? Date.now() + 120000 : 0;
+        state.busy = null;
+        render();
+        showToast(action === 'open' ? '已开启临时配对（演示）' : '已关闭临时配对', 'ok');
+      });
+      return;
+    }
+
+    fetch('/api/bt-pair', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: action, seconds: 120 })
+    }).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (body) {
+        if (!r.ok || !body || !body.ok) {
+          throw new Error((body && body.message) || '操作没有成功');
+        }
+        return body;
+      });
+    }).then(function (body) {
+      if (state.data && body.bt_pair) {
+        state.data.bt_pair = body.bt_pair;
+        state.pairEnd = body.bt_pair.on ? Date.now() + Number(body.bt_pair.remain) * 1000 : 0;
+      }
+      showToast(body.message || (action === 'open' ? '已开启临时配对' : '已关闭临时配对'), 'ok');
+      return loadStatus(false, true);
+    }).catch(function (err) {
+      console.error('[portal] bt pair failed:', err);
+      var msg = (err && err.message) ? String(err.message) : '';
+      if (!/[\u4e00-\u9fa5]/.test(msg)) msg = '请稍后再试';
+      showToast('操作没成功：' + msg, 'err');
+    }).finally(function () {
+      state.busy = null;
+      render();
+    });
+  }
+
+  function loadStatus(manual, silent) {
+    if (manual) {
+      refreshBtn.classList.remove('spin');
+      void refreshBtn.offsetWidth;
+      refreshBtn.classList.add('spin');
+    }
+    if (state.mode === 'demo') {
+      if (state.demoOffline) {
+        state.demoOffline = false;
+        state.lastUpdated = Date.now();
+      }
+      state.lastUpdated = Date.now();
+      render();
+      if (manual) showToast('已刷新', 'ok');
+      return Promise.resolve();
+    }
+    var wasOffline = state.mode === 'offline';
+    if (wasOffline && !silent) {
+      state.mode = 'loading';
+      render();
+    }
+    return fetch('/api/status', { cache: 'no-store' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
       })
-      .catch(function () { toast('请求失败，请重试'); })
-      .finally(function () {
-        setTimeout(function () { loadStatus(false); }, act === 'start' ? 600 : 1000);
+      .then(function (data) {
+        if (!data || !data.ok) throw new Error('bad payload');
+        state.mode = 'real';
+        state.data = data;
+        state.pairEnd = (data.bt_pair && data.bt_pair.on)
+          ? Date.now() + Number(data.bt_pair.remain || 0) * 1000
+          : 0;
+        state.lastUpdated = Date.now();
+        state.demoOffline = false;
+        render();
+      })
+      .catch(function () {
+        if (silent && wasOffline) return; // 离线时后台静默重连，失败不闪屏
+        closeModal();
+        state.mode = 'offline';
+        state.data = null;
+        render();
+        if (manual) showToast('还是连不上盒子，请检查 WiFi 或蒲公英', 'err');
       });
   }
 
-  document.getElementById('refreshBtn').addEventListener('click', function () { loadStatus(true); });
-  loadStatus(false);
-  setInterval(function () { if (!document.hidden) loadStatus(false); }, 15000);
+  mainEl.addEventListener('click', function (ev) {
+    var el = ev.target.closest('[data-act]');
+    if (!el) return;
+    var act = el.getAttribute('data-act');
+    if (act === 'start-now') {
+      performAction(el.getAttribute('data-service'), 'start', { fromQuick: el.getAttribute('data-quick') === '1' });
+    } else if (act === 'ask-action') {
+      openConfirm(el.getAttribute('data-service'), el.getAttribute('data-action'));
+    } else if (act === 'copy') {
+      copyText(el.getAttribute('data-copy') || '', el.getAttribute('data-toast') || '已复制');
+    } else if (act === 'toggle-advanced') {
+      state.advancedOpen = !state.advancedOpen;
+      render();
+    } else if (act === 'bt-pair-open') {
+      btPairAction('open');
+    } else if (act === 'bt-pair-close') {
+      btPairAction('close');
+    } else if (act === 'toggle-help') {
+      state.helpOpen = !state.helpOpen;
+      render();
+    } else if (act === 'retry') {
+      loadStatus(true);
+    }
+  });
+
+  demoBarEl.addEventListener('click', function (ev) {
+    var el = ev.target.closest('[data-act]');
+    if (!el) return;
+    var act = el.getAttribute('data-act');
+    if (act === 'demo-normal') {
+      state.demoOffline = false;
+      state.mode = 'demo';
+      state.lastUpdated = Date.now();
+      render();
+    } else if (act === 'demo-offline') {
+      state.demoOffline = true;
+      render();
+    }
+  });
+
+  modalCancelEl.addEventListener('click', closeModal);
+  modalEl.addEventListener('click', function (ev) {
+    if (ev.target === modalEl) closeModal();
+  });
+  modalConfirmEl.addEventListener('click', function () {
+    if (!state.modal) return;
+    var pending = state.modal;
+    performAction(pending.serviceId, pending.action);
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && state.modal) closeModal();
+  });
+  refreshBtn.addEventListener('click', function () { loadStatus(true); });
+
+  // 临时配对倒计时：只更新秒数文本，不整页重绘，避免打断点击
+  setInterval(function () {
+    if (document.hidden) return;
+    var pair = state.data && state.data.bt_pair;
+    if (!pair || !pair.on) return;
+    if (!state.pairEnd) state.pairEnd = Date.now() + Number(pair.remain || 0) * 1000;
+    var left = Math.round((state.pairEnd - Date.now()) / 1000);
+    pair.remain = Math.max(0, left);
+    var timerEl = document.getElementById('btPairTimer');
+    if (timerEl) timerEl.textContent = mmss(pair.remain);
+    if (left <= 0) {
+      pair.on = false;
+      state.pairEnd = 0;
+      render();
+      if (state.mode === 'real') loadStatus(false, true);
+    }
+  }, 1000);
+
+  // 真实模式下每 15 秒静默刷新；离线时也悄悄尝试重连；演示模式不自动刷新
+  setInterval(function () {
+    if (document.hidden || state.busy || state.modal) return;
+    if (state.mode === 'real') loadStatus(false);
+    else if (state.mode === 'offline') loadStatus(false, true);
+  }, 15000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && !state.busy && !state.modal && state.mode === 'real') {
+      loadStatus(false);
+    }
+  });
+
+  // 启动
+  if (isDemoHost) {
+    state.mode = 'demo';
+    state.data = clone(DEMO_DATA);
+    state.lastUpdated = Date.now();
+    render();
+  } else {
+    render();
+    loadStatus(false);
+  }
 })();
 </script>
 </body>
