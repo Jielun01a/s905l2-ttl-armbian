@@ -2,5 +2,6 @@
 console=ttyAML0,115200n8 no_console_suspend
 
 # 写入 U-Boot env 的持久 bootargs（env_craft.py 里的 ba）
-# 注意：S905L2-B 主线 HDMI 驱动不可用，不要加 video=HDMI-...，保留 nomodeset
-root=UUID=2b814415-879a-437f-a685-b7e2865e6ebf rootflags=data=writeback rw rootwait rootfstype=ext4 console=ttyAML0,115200n8 console=tty0 no_console_suspend consoleblank=0 fsck.fix=yes fsck.repair=yes net.ifnames=0 max_loop=128 cgroup_enable=cpuset cgroup_memory=1 cgroup_enable=memory swapaccount=1 plymouth.enable=0 nomodeset
+# HDMI 已调通：末尾带 video=HDMI-A-1:1920x1080@60e 强制点亮连接器，且不要带 nomodeset
+# （nomodeset 会让内核跳过 KMS 初始化，电视上永远没画面；详见 docs/M302A-HDMI输出修复.md）
+root=UUID=2b814415-879a-437f-a685-b7e2865e6ebf rootflags=data=writeback rw rootwait rootfstype=ext4 console=ttyAML0,115200n8 console=tty0 no_console_suspend consoleblank=0 fsck.fix=yes fsck.repair=yes net.ifnames=0 max_loop=128 cgroup_enable=cpuset cgroup_memory=1 cgroup_enable=memory swapaccount=1 plymouth.enable=0 video=HDMI-A-1:1920x1080@60e
