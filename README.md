@@ -8,8 +8,8 @@
 - 原厂 U-Boot 提示符：`gxl_p211_v1#`（Amlogic U-Boot v2015.01）
 - 刷入系统：`Armbian_27.02.0_amlogic_s905l2_bookworm_6.18.68_server_2026.12.16.img`（ophub 构建，Debian bookworm，内核 6.18.68-ophub，aarch64）
 - 结果：eMMC 引导、断电重启自动进 Armbian、SSH + Web 面板（Cockpit）+ Wi-Fi + **HDMI 电视输出**均可用
-- HDMI 输出：**已修复可用**。dtb 里 HDMI 控制器 compatible 改成 `amlogic,meson-gxl-dw-hdmi`，bootargs 加 `video=HDMI-A-1:1920x1080@60e` 强制点亮连接器，实测 1080p 出画面（可看到 tty1 登录控制台），详见 [docs/M302A-HDMI输出修复.md](docs/M302A-HDMI输出修复.md)
-- 后续补丁：① 板载 MT7668（Wi-Fi + 蓝牙）开机偶发同时失效的根因定位与确定性修复，见 [docs/M302A-WiFi蓝牙开机修复踩坑记录.md](docs/M302A-WiFi蓝牙开机修复踩坑记录.md)；② HDMI 输出修复，见 [docs/M302A-HDMI输出修复.md](docs/M302A-HDMI输出修复.md)
+- HDMI 输出：**可用**。dtb compatible 用 `amlogic,meson-gxl-dw-hdmi`，bootargs 加 `video=HDMI-A-1:1920x1080@60e` 且不带 `nomodeset`，1080p 接电视即出 tty1 登录界面，见 [docs/M302A-HDMI输出修复.md](docs/M302A-HDMI输出修复.md)
+- 后续补丁：① 板载 MT7668 的 Wi-Fi/蓝牙开机修复，见 [docs/M302A-WiFi蓝牙开机修复踩坑记录.md](docs/M302A-WiFi蓝牙开机修复踩坑记录.md)；② HDMI 输出配置，见 [docs/M302A-HDMI输出修复.md](docs/M302A-HDMI输出修复.md)
 
 ---
 
@@ -288,7 +288,7 @@ gxl_p211_v1# booti 0x11000000 0x15000000 0x01000000
 |---|---|
 | `bootcmd` | `setenv bootargs ${ba}; run s_boot` |
 | `old_bootcmd` | 原值 `run storeboot`（原厂内核引导，作回退） |
-| `ba` | 完整 bootargs（`root=UUID=<ext4-uuid> rootflags=data=writeback rw rootwait rootfstype=ext4 console=ttyAML0,115200n8 console=tty0 no_console_suspend consoleblank=0 fsck.fix=yes fsck.repair=yes net.ifnames=0 max_loop=128 cgroup_enable=cpuset cgroup_memory=1 cgroup_enable=memory swapaccount=1 plymouth.enable=0 video=HDMI-A-1:1920x1080@60e`）<br>注意：**不要带 `nomodeset`**；`video=` 的作用见第 7 节 HDMI 行 |
+| `ba` | 完整 bootargs（`root=UUID=<ext4-uuid> rootflags=data=writeback rw rootwait rootfstype=ext4 console=ttyAML0,115200n8 console=tty0 no_console_suspend consoleblank=0 fsck.fix=yes fsck.repair=yes net.ifnames=0 max_loop=128 cgroup_enable=cpuset cgroup_memory=1 cgroup_enable=memory swapaccount=1 plymouth.enable=0 video=HDMI-A-1:1920x1080@60e`）<br>不带 `nomodeset`；`video=` 的作用见第 7 节 |
 | `s_boot` | `if fatload mmc 1:1 0x11000000 zImage; then fatload mmc 1:1 0x15000000 uInitrd; fatload mmc 1:1 0x01000000 dtb/amlogic/meson-gxl-s905l2-x7-5g.dtb; booti 0x11000000 0x15000000 0x01000000; else run old_bootcmd; fi` |
 | `bootdelay` | `0` |
 | `fdt_high` / `initrd_high` | `0xffffffffffffffff` |
@@ -333,12 +333,12 @@ gxl_p211_v1# booti 0x11000000 0x15000000 0x01000000
 |---|---|
 | 固定有线 MAC（原厂没有 MAC，每次开机随机 → DHCP 换 IP） | `nmcli con mod "Wired connection 1" 802-3-ethernet.cloned-mac-address <MAC>`，再 `nmcli con up ...` |
 | 无线 Wi-Fi | 板载 MT76x8（`wlan0`）：`nmcli dev wifi connect "<SSID>" password "<pass>" ifname wlan0`；NM 默认有线 priority -999、Wi-Fi 0，即 Wi-Fi 优先、有线兜底 |
-| 板载 MT7668 开机初始化（Wi-Fi + 蓝牙） | 不要依赖内核开机早期自动 probe：用 `mt7668-init.service` 延迟初始化，先通过 `d0070000.mmc` 的 unbind/bind 做一次 pwrseq 复位，再按“先蓝牙、后 Wi-Fi”加载驱动，并把监管域设为 `CN`；完整根因、配置和验收方法见 [docs/M302A-WiFi蓝牙开机修复踩坑记录.md](docs/M302A-WiFi蓝牙开机修复踩坑记录.md) |
-| 手机连盒子蓝牙（临时可配对） | 盒子蓝牙默认 `Discoverable: no / Pairable: no`（BlueZ 无桌面默认，长期开机更安全，所以手机搜不到它）。要连新设备时在手机控制台 `http://<盒子IP>/` 的蓝牙卡片点「开启临时配对」：后台用常驻 `bluetoothctl` 注册 `NoInputNoOutput` agent 自动接受配对，并打开 `discoverable/pairable` 120 秒，页面倒计时，到点或点「提前关闭」自动恢复不可发现；重启后同样默认关闭。实现见 `postinstall/portal/` |
+| 板载 MT7668 开机初始化（Wi-Fi + 蓝牙） | 用 `mt7668-init.service` 延迟初始化，先对 `d0070000.mmc` 做 unbind/bind 复位，再先蓝牙后 Wi-Fi 加载驱动，监管域设 `CN`；见 [docs/M302A-WiFi蓝牙开机修复踩坑记录.md](docs/M302A-WiFi蓝牙开机修复踩坑记录.md) |
+| 手机连盒子蓝牙（临时可配对） | 盒子蓝牙默认 `Discoverable: no / Pairable: no`，手机搜不到。要连新设备时在手机控制台 `http://<盒子IP>/` 的蓝牙卡片点「开启临时配对」：后台注册 `NoInputNoOutput` agent 自动接受配对，打开 `discoverable/pairable` 120 秒，页面倒计时，到点或点「提前关闭」自动恢复；重启后同样默认关闭。实现见 `postinstall/portal/` |
 | Web 管理面板 | `apt install cockpit cockpit-system cockpit-storaged`；Debian 版默认禁 root：把 `/etc/cockpit/disallowed-users` 里的 `root` 注释掉；访问 `https://<IP>:9090` |
 | Debian apt 源慢 | `/etc/apt/sources.list.d/debian.sources` 中 `deb.debian.org` → 国内镜像（如 `mirrors.nju.edu.cn`） |
 | SSH 单命令执行 | `scripts/ssh_run.py "<cmd>"`（paramiko；地址/密码用环境变量 `BOX_IP`、`BOX_PW` 指定，默认是占位值 `192.168.1.100` / `your-password`） |
-| HDMI 接电视看控制台 | dtb 用 `fdtput` 把 `/soc/hdmi-tx@c883a000` 的 compatible 改成 `amlogic,meson-gxl-dw-hdmi`（原文件备份成 `.orig-hdmi`），bootargs 末尾加 `video=HDMI-A-1:1920x1080@60e` 并去掉 `nomodeset`；重启后 `card0-HDMI-A-1` 为 `connected`、`enabled`，`fb0` 出现，tty1 登录界面直接显示在电视上。完整过程见 [docs/M302A-HDMI输出修复.md](docs/M302A-HDMI输出修复.md) |
+| HDMI 接电视 | dtb 的 `/soc/hdmi-tx@c883a000` compatible 用 `amlogic,meson-gxl-dw-hdmi`；bootargs 末尾加 `video=HDMI-A-1:1920x1080@60e`、不带 `nomodeset`；重启后电视上就是 tty1 登录界面。见 [docs/M302A-HDMI输出修复.md](docs/M302A-HDMI输出修复.md) |
 | 串口只读偷看 | `scripts/peek_serial.py <秒>` |
 | 轻 NAS 扩展（Samba / OpenList / 蒲公英 / 手机控制台） | 见 `postinstall/`，含配置示例、服务单元和一键安装脚本，详见 `postinstall/README.md` |
 
@@ -357,10 +357,9 @@ gxl_p211_v1# booti 0x11000000 0x15000000 0x01000000
 | 救援系统里没有 eth0 | 缺 `mdio-mux-meson-gxl.ko`（GXL 内部 PHY mux 驱动），打进 initramfs 并 `insmod` |
 | 写完 eMMC 后卡住/重复烧 | 救援 initramfs 的 pid 1 是 sh，busybox `reboot` 无效，用 `reboot -f`；flash.sh 复用 `/tmp` 备份所以重跑也无损 |
 | 改完 env 重启没生效 / bootargs 被改回 | 原厂 `preboot` 会 `run storeargs` 覆盖 bootargs，bootcmd 里先 `setenv bootargs ${ba}` |
-| 运行一段时间或断电后不自动进 Armbian，电源灯亮，TTL 停在 `gxl_p211_v1#`，`printenv bootcmd` 变成 `run storeboot` | **628MiB 的 U-Boot env 区落在 ext4 根分区内部（4KiB block 28672–28687），这些块最初是空闲块**；系统写盘/ext4 分配空闲块时覆盖了 env，CRC 失效后 U-Boot 回退原厂默认 env。解决：按第 6.2 节用 `scripts/protect_uboot_env.py` 让 `/uboot-env-reserved.bin` 永久占住这 16 块并设置 `immutable`，再重写 env |
-| 电视上一直没有画面，`/sys/class/drm` 只有 `card0-Composite-1`（unknown）+ `renderD128`，看不到 `HDMI-A 1` 被点亮 | 两件事要同时满足：① DT 里 `/soc/hdmi-tx@c883a000` 的 compatible 必须是 `amlogic,meson-gxl-dw-hdmi`（用 `amlogic,meson-g12a-dw-hdmi` 会报 `Unsupported HDMI controller (0df0:ad:ba)`）；② bootargs 里要有 `video=HDMI-A-1:1920x1080@60e`，且**不能**带 `nomodeset`。改对后 dmesg 出现 `Detected HDMI TX controller v2.01a` + `bound c883a000.hdmi-tx` + `[drm] forcing HDMI-A-1 connector on`，`card0-HDMI-A-1` 变 `connected`/`enabled`、`/dev/fb0` 出现，电视直接显示 tty1 登录界面。做法见 [docs/M302A-HDMI输出修复.md](docs/M302A-HDMI输出修复.md) |
-| 已修好 HDMI 后又动过 dtb / bootargs，画面再次消失 | 改完 dtb 必须确认 `fdtget <dtb> /soc/hdmi-tx@c883a000 compatible` 返回值、`/proc/cmdline` 里 `video=` 还在且没有 `nomodeset`；这三项任一项丢了都会回到“无画面”，排查命令见 `docs/M302A-HDMI输出修复.md` |
-| 开机偶发 Wi-Fi 和蓝牙同时挂掉（`mt76x8: nicRxWaitResponse: RX ERROR`、`Invalid bt type 0x80`、`Opcode 0x0c03 failed: -110`） | 根因不是天线/固件/驱动缺失，而是 MT7668 开机早期 probe 时序不对 + 驱动重载不能给芯片真正掉电复位 + Wi-Fi/蓝牙加载顺序不对 + 默认 `country 00`（发射功率 0 dBm）。修复：延迟初始化、`d0070000.mmc` unbind/bind 触发 pwrseq 复位、先 BT 后 Wi-Fi、`iw reg set CN`；详见 [docs/M302A-WiFi蓝牙开机修复踩坑记录.md](docs/M302A-WiFi蓝牙开机修复踩坑记录.md) |
+| 运行一段时间或断电后不自动进 Armbian，电源灯亮，TTL 停在 `gxl_p211_v1#`，`printenv bootcmd` 变成 `run storeboot` | 628MiB 的 env 区落在 ext4 根分区内部（block 28672–28687），这些块被 ext4 当成空闲块复用后 env 被覆盖。解决：按第 6.2 节用 `scripts/protect_uboot_env.py` 让 `/uboot-env-reserved.bin` 永久占住这 16 块并设 `immutable`，再重写 env |
+| 电视没画面 | 先确认 dtb compatible 是 `amlogic,meson-gxl-dw-hdmi`、`/proc/cmdline` 有 `video=HDMI-A-1:1920x1080@60e` 且没有 `nomodeset`，再重启。见 [docs/M302A-HDMI输出修复.md](docs/M302A-HDMI输出修复.md) |
+| 开机偶发 Wi-Fi 和蓝牙一起失效 | 用 `mt7668-init.service` 延迟初始化，先 `d0070000.mmc` unbind/bind 复位，再先蓝牙后 Wi-Fi 加载驱动，并 `iw reg set CN`；见 [docs/M302A-WiFi蓝牙开机修复踩坑记录.md](docs/M302A-WiFi蓝牙开机修复踩坑记录.md) |
 | 每次开机 IP 都变 | 无出厂 MAC 随机生成，用 NetworkManager `cloned-mac-address` 固定 |
 | Cockpit 用 root 登录报“用户名或密码错误” | Debian 默认把 root 写进 `/etc/cockpit/disallowed-users`，删掉该行 |
 | 盒子上 `reboot` 在某些自动化工具里被拦 | 若用带安全策略的 Agent/终端，重启命令可能被平台拦截，需手动断电或换普通终端 |
@@ -374,8 +373,8 @@ s905l2-ttl-armbian/
 ├── README.md                  # 本文
 ├── LICENSE                    # MIT 许可证
 ├── docs/
-│   ├── M302A-WiFi蓝牙开机修复踩坑记录.md  # 板载 MT7668 Wi-Fi/蓝牙开机修复全过程与踩坑
-│   └── M302A-HDMI输出修复.md              # HDMI 出画面的完整做法（compatible + video= 参数）
+│   ├── M302A-WiFi蓝牙开机修复踩坑记录.md  # 板载 MT7668 Wi-Fi/蓝牙开机修复
+│   └── M302A-HDMI输出修复.md              # HDMI 输出的最终配置与验收
 ├── config/
 │   ├── bootargs.txt           # 救援阶段 & 持久 bootargs
 │   └── uboot-env.txt          # 写入 U-Boot env 的变量（bootcmd/ba/s_boot/...）
@@ -403,7 +402,7 @@ s905l2-ttl-armbian/
     ├── openlist/
     │   ├── openlist.service   # systemd 服务单元（端口 5244）
     │   └── install_openlist.sh
-    └── portal/                # 手机友好的自建控制台（状态查看 + 服务启停 + 蓝牙开关/临时配对 + 耗电估算）
+    └── portal/                # 手机控制台（状态查看 + 服务启停 + 蓝牙开关/临时配对 + 耗电估算）
         ├── server.py          # Python 标准库 HTTP 服务（默认端口 80）
         ├── index.html         # 手机端页面
         ├── portal.service     # systemd 服务单元
