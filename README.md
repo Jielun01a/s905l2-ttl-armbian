@@ -9,6 +9,7 @@
 - 刷入系统：`Armbian_27.02.0_amlogic_s905l2_bookworm_6.18.68_server_2026.12.16.img`（ophub 构建，Debian bookworm，内核 6.18.68-ophub，aarch64）
 - 结果：eMMC 引导、断电重启自动进 Armbian、SSH + Web 面板（Cockpit）+ Wi-Fi 均可用
 - 已知缺陷：主线内核驱动不了这枚 S905L2-B 的 HDMI（详见第 8 节），纯无头使用
+- 后续补丁：板载 MT7668（Wi-Fi + 蓝牙）开机偶发同时失效的根因定位与确定性修复，见 [docs/M302A-WiFi蓝牙开机修复踩坑记录.md](docs/M302A-WiFi蓝牙开机修复踩坑记录.md)
 
 ---
 
@@ -331,6 +332,7 @@ gxl_p211_v1# booti 0x11000000 0x15000000 0x01000000
 |---|---|
 | 固定有线 MAC（原厂没有 MAC，每次开机随机 → DHCP 换 IP） | `nmcli con mod "Wired connection 1" 802-3-ethernet.cloned-mac-address <MAC>`，再 `nmcli con up ...` |
 | 无线 Wi-Fi | 板载 MT76x8（`wlan0`）：`nmcli dev wifi connect "<SSID>" password "<pass>" ifname wlan0`；NM 默认有线 priority -999、Wi-Fi 0，即 Wi-Fi 优先、有线兜底 |
+| 板载 MT7668 开机初始化（Wi-Fi + 蓝牙） | 不要依赖内核开机早期自动 probe：用 `mt7668-init.service` 延迟初始化，先通过 `d0070000.mmc` 的 unbind/bind 做一次 pwrseq 复位，再按“先蓝牙、后 Wi-Fi”加载驱动，并把监管域设为 `CN`；完整根因、配置和验收方法见 [docs/M302A-WiFi蓝牙开机修复踩坑记录.md](docs/M302A-WiFi蓝牙开机修复踩坑记录.md) |
 | Web 管理面板 | `apt install cockpit cockpit-system cockpit-storaged`；Debian 版默认禁 root：把 `/etc/cockpit/disallowed-users` 里的 `root` 注释掉；访问 `https://<IP>:9090` |
 | Debian apt 源慢 | `/etc/apt/sources.list.d/debian.sources` 中 `deb.debian.org` → 国内镜像（如 `mirrors.nju.edu.cn`） |
 | SSH 单命令执行 | `scripts/ssh_run.py "<cmd>"`（paramiko；地址/密码用环境变量 `BOX_IP`、`BOX_PW` 指定，默认是占位值 `192.168.1.100` / `your-password`） |
@@ -355,6 +357,7 @@ gxl_p211_v1# booti 0x11000000 0x15000000 0x01000000
 | 运行一段时间或断电后不自动进 Armbian，电源灯亮，TTL 停在 `gxl_p211_v1#`，`printenv bootcmd` 变成 `run storeboot` | **628MiB 的 U-Boot env 区落在 ext4 根分区内部（4KiB block 28672–28687），这些块最初是空闲块**；系统写盘/ext4 分配空闲块时覆盖了 env，CRC 失效后 U-Boot 回退原厂默认 env。解决：按第 6.2 节用 `scripts/protect_uboot_env.py` 让 `/uboot-env-reserved.bin` 永久占住这 16 块并设置 `immutable`，再重写 env |
 | 手动 `booti` 卡在 `meson-drm ... Queued 2 outputs on vpu` | bootargs 带了 `video=HDMI-A-1:1920x1080@60e`；S905L2-B 的 HDMI 驱动绑不上，去掉该参数并保留 `nomodeset`（`config/uboot-env.txt` 已更新） |
 | 断电重启后电视无 HDMI 画面 | **S905L2-B 的主线 HDMI 驱动不支持**：DT 里 compatible 用 `amlogic,meson-g12a-dw-hdmi` 时 `meson-dw-hdmi` 报 `Unsupported HDMI controller (0df0:ad:ba)`；改成 `amlogic,meson-gxl-dw-hdmi` 后报 `Unsupported HDMI controller (0d0d:0d:0d)`（与 S905L3 阉割版 HDMI 相同）。两条路都绑不上 `meson-drm`，`/sys/class/drm` 只有 renderD128。dtb 已还原原状。这台机器只能无头使用（SSH/Cockpit） |
+| 开机偶发 Wi-Fi 和蓝牙同时挂掉（`mt76x8: nicRxWaitResponse: RX ERROR`、`Invalid bt type 0x80`、`Opcode 0x0c03 failed: -110`） | 根因不是天线/固件/驱动缺失，而是 MT7668 开机早期 probe 时序不对 + 驱动重载不能给芯片真正掉电复位 + Wi-Fi/蓝牙加载顺序不对 + 默认 `country 00`（发射功率 0 dBm）。修复：延迟初始化、`d0070000.mmc` unbind/bind 触发 pwrseq 复位、先 BT 后 Wi-Fi、`iw reg set CN`；详见 [docs/M302A-WiFi蓝牙开机修复踩坑记录.md](docs/M302A-WiFi蓝牙开机修复踩坑记录.md) |
 | 每次开机 IP 都变 | 无出厂 MAC 随机生成，用 NetworkManager `cloned-mac-address` 固定 |
 | Cockpit 用 root 登录报“用户名或密码错误” | Debian 默认把 root 写进 `/etc/cockpit/disallowed-users`，删掉该行 |
 | 盒子上 `reboot` 在某些自动化工具里被拦 | 若用带安全策略的 Agent/终端，重启命令可能被平台拦截，需手动断电或换普通终端 |
@@ -367,6 +370,8 @@ gxl_p211_v1# booti 0x11000000 0x15000000 0x01000000
 s905l2-ttl-armbian/
 ├── README.md                  # 本文
 ├── LICENSE                    # MIT 许可证
+├── docs/
+│   └── M302A-WiFi蓝牙开机修复踩坑记录.md  # 板载 MT7668 Wi-Fi/蓝牙开机修复全过程与踩坑
 ├── config/
 │   ├── bootargs.txt           # 救援阶段 & 持久 bootargs
 │   └── uboot-env.txt          # 写入 U-Boot env 的变量（bootcmd/ba/s_boot/...）
